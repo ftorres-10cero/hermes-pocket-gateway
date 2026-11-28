@@ -1,14 +1,14 @@
-# agentia-gateway
+# Hermes Pocket · Gateway
 
-**Gateway y servidor MCP para hablar con tu [Hermes Agent](https://github.com/NousResearch/hermes-agent) local desde el móvil.**
+**Hermes Pocket** lleva tu agente al bolsillo. **Gateway y servidor MCP para hablar con tu [Hermes Agent](https://github.com/NousResearch/hermes-agent) local desde el móvil.**
 Software libre (Apache-2.0) desarrollado por [10.Cero](https://10cero.es/es/).
 
 Es la parte servidor de un proyecto de dos piezas:
 
 | Repositorio | Qué es |
 |---|---|
-| **agentia-gateway** (este) | Gateway (FastAPI) + servidor MCP con las herramientas del móvil + sandbox para el terminal del agente |
-| [agentia-android](https://github.com/ftorres-10cero/agentia-android) | App Android (Kotlin + Jetpack Compose): chat, voz, herramientas del dispositivo y aprobaciones |
+| **hermes-pocket-gateway** (este) | Gateway (FastAPI) + servidor MCP con las herramientas del móvil + sandbox para el terminal del agente |
+| [hermes-pocket-android](https://github.com/ftorres-10cero/hermes-pocket-android) | App Android (Kotlin + Jetpack Compose): chat, voz, herramientas del dispositivo y aprobaciones |
 
 📖 **Artículo con la historia del proyecto:** [Hermes Agent en el bolsillo: app Android conectada a nuestro servidor local](https://www.ftorres.es/ia/hermes-agent-app-android-servidor-local/)
 
@@ -77,9 +77,9 @@ En **10.Cero** desarrollamos [aplicaciones web a medida](https://10cero.es/es/ap
 
 ## English
 
-**Gateway and MCP server to talk to your local [Hermes Agent](https://github.com/NousResearch/hermes-agent) from your phone.** Free software (Apache-2.0) by [10.Cero](https://10cero.es/en/).
+**Hermes Pocket** puts your agent in your pocket. **Gateway and MCP server to talk to your local [Hermes Agent](https://github.com/NousResearch/hermes-agent) from your phone.** Free software (Apache-2.0) by [10.Cero](https://10cero.es/en/).
 
-Server half of a two-part project; the Android client lives in [agentia-android](https://github.com/ftorres-10cero/agentia-android). It provides streaming chat over a versioned WebSocket protocol, phone tools for the agent through MCP (location, camera, apps, screen…), human approvals on the phone for sensitive server actions, multiple agents and per-conversation model choice, an `/admin` page with QR device pairing, and a locked-down sandbox for the agent's terminal.
+Server half of a two-part project; the Android client lives in [hermes-pocket-android](https://github.com/ftorres-10cero/hermes-pocket-android). It provides streaming chat over a versioned WebSocket protocol, phone tools for the agent through MCP (location, camera, apps, screen…), human approvals on the phone for sensitive server actions, multiple agents and per-conversation model choice, an `/admin` page with QR device pairing, and a locked-down sandbox for the agent's terminal.
 
 - Setup guide (Spanish, commands are universal): [docs/INTEGRACION-HERMES.md](docs/INTEGRACION-HERMES.md)
 - Security notes: [SECURITY.md](SECURITY.md) — designed for LAN or VPN use.

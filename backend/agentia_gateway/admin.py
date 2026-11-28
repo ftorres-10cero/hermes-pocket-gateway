@@ -126,7 +126,7 @@ def register_admin(
                 failures[client] = time.monotonic()
                 await asyncio.sleep(2.0 if time.monotonic() - last < 10 else 0.5)
                 log.warning("admin: contraseña incorrecta desde %s", client)
-            return Response(status_code=401, headers={"WWW-Authenticate": 'Basic realm="agentia-gateway", charset="UTF-8"'})
+            return Response(status_code=401, headers={"WWW-Authenticate": 'Basic realm="hermes-pocket-gateway", charset="UTF-8"'})
         if mutating and request.headers.get("x-admin") != "1":
             return JSONResponse({"code": "forbidden", "message": "Falta la cabecera X-Admin"}, status_code=403)
         return None

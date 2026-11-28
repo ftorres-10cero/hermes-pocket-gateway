@@ -1,6 +1,6 @@
 # Integración con Hermes Agent: paso a paso
 
-Cómo conectar **Hermes Agent** (en tu servidor), **agentia-gateway** (este repositorio) y la app **[agentia-android](https://github.com/ftorres-10cero/agentia-android)**.
+Cómo conectar **Hermes Agent** (en tu servidor), **hermes-pocket-gateway** (este repositorio) y la app **[hermes-pocket-android](https://github.com/ftorres-10cero/hermes-pocket-android)**.
 
 > Historia y motivación del proyecto: [artículo en ftorres.es](https://www.ftorres.es/ia/hermes-agent-app-android-servidor-local/). Desarrollado por [10.Cero](https://10cero.es/es/).
 
@@ -57,8 +57,8 @@ No publiques el puerto 8642: solo el gateway habla con Hermes, por la red intern
 ## 3. Gateway y servidor MCP
 
 ```bash
-git clone https://github.com/ftorres-10cero/agentia-gateway.git
-cd agentia-gateway/infra
+git clone https://github.com/ftorres-10cero/hermes-pocket-gateway.git
+cd hermes-pocket-gateway/infra
 cp .env.example .env
 chmod 600 .env
 ```
@@ -110,7 +110,7 @@ No abras el gateway a Internet. Instala WireGuard o Tailscale en el servidor y e
 
 ## 7. Emparejar el móvil
 
-1. Instala la app (compila [agentia-android](https://github.com/ftorres-10cero/agentia-android) o usa su release).
+1. Instala la app (compila [hermes-pocket-android](https://github.com/ftorres-10cero/hermes-pocket-android) o usa su release).
 2. En el ordenador abre `https://agente.midominio.es/admin` (desde la LAN) › **Emparejar móvil (QR)** y escanea el QR con la app. El móvil genera su propia clave en el Keystore; el código QR caduca a los 10 minutos y sirve una sola vez.
 3. Elige modelo y escribe «¿cuánta batería tengo?»: la app pedirá confirmación y el agente responderá con el dato del móvil.
 

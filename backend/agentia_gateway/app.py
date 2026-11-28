@@ -208,7 +208,7 @@ def create_app(
         await push.aclose()
         registry.close()
 
-    app = FastAPI(title="agentia-gateway", lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
+    app = FastAPI(title="hermes-pocket-gateway", lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
     app.state.auth = auth  # para las pruebas (reloj de los tokens)
     app.state.config = config  # para las pruebas (ajustes de /admin)
     app.state.agents = agent_dir  # para las pruebas (lista de agentes)
