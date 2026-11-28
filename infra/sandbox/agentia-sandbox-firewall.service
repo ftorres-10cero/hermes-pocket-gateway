@@ -1,0 +1,18 @@
+# Reaplica el cortafuegos del sandbox tras cada arranque de Docker. Instalar (ajusta la ruta):
+#   sudo cp agentia-sandbox-firewall.service /etc/systemd/system/
+#   sudo sed -i "s#/RUTA/infra#$(pwd)/..#" /etc/systemd/system/agentia-sandbox-firewall.service
+#   sudo systemctl daemon-reload && sudo systemctl enable --now agentia-sandbox-firewall
+[Unit]
+Description=Cortafuegos del terminal aislado del agente (agentia-sandbox)
+After=docker.service
+Requires=docker.service
+PartOf=docker.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/bin/sh /RUTA/infra/sandbox/firewall.sh
+ExecStop=/bin/sh /RUTA/infra/sandbox/firewall.sh --remove
+
+[Install]
+WantedBy=multi-user.target docker.service

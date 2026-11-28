@@ -1,0 +1,1229 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gateway · Admin</title>
+<style>
+  :root {
+    --bg: #f4f6fa; --card: #ffffff; --text: #16202e; --muted: #5d6b80; --line: #dde3ec;
+    --accent: #2c5fa8; --accent-bg: #e3ecfa; --ok: #1e7d4f; --ok-bg: #dff3e8;
+    --warn: #8a5300; --warn-bg: #fdefd6; --bad: #b3261e; --bad-bg: #fbe3e1; --free: #6b3fa0; --free-bg: #efe5fb;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0d1420; --card: #162131; --text: #e6ecf5; --muted: #9aa8bc; --line: #26344a;
+      --accent: #8fb8ff; --accent-bg: #1f3352; --ok: #6fd6a3; --ok-bg: #173a2a;
+      --warn: #f3c270; --warn-bg: #3d2e12; --bad: #ff9a92; --bad-bg: #45201d; --free: #cfb2f5; --free-bg: #2f2345;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  header { padding: 20px 16px 8px; max-width: 1100px; margin: 0 auto; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+  h1 { font-size: 22px; margin: 0; flex: 1; }
+  h2 { font-size: 16px; margin: 0 0 12px; }
+  main { max-width: 1100px; margin: 0 auto; padding: 8px 16px 40px; display: grid; gap: 16px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px; }
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
+  .stat .label { color: var(--muted); font-size: 13px; }
+  .stat .value { font-size: 18px; font-weight: 600; margin-top: 2px; }
+  button { font: inherit; border-radius: 9px; border: 1px solid var(--line); background: var(--card); color: var(--text); padding: 6px 12px; cursor: pointer; }
+  button:hover { border-color: var(--accent); }
+  select { font: inherit; border-radius: 9px; border: 1px solid var(--line); background: var(--card); color: var(--text); padding: 6px 10px; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: var(--card); font-weight: 600; }
+  button:disabled { opacity: .5; cursor: default; }
+  .chip { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 12.5px; font-weight: 600; white-space: nowrap; }
+  .ok { color: var(--ok); background: var(--ok-bg); }
+  .warn { color: var(--warn); background: var(--warn-bg); }
+  .bad { color: var(--bad); background: var(--bad-bg); }
+  .free { color: var(--free); background: var(--free-bg); }
+  .neutral { color: var(--muted); background: var(--bg); }
+  .providers { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+  .provider { border: 1px solid var(--line); border-radius: 12px; padding: 12px; display: flex; justify-content: space-between; gap: 8px; align-items: center; }
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { text-align: left; padding: 9px 8px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+  th { font-size: 12.5px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .03em; }
+  tr.dim td { opacity: .6; }
+  .name { font-weight: 600; }
+  .sub { color: var(--muted); font-size: 12.5px; }
+  .actions { display: flex; gap: 6px; flex-wrap: wrap; }
+  .actions button { padding: 4px 9px; font-size: 13px; }
+  .pref { display: flex; gap: 4px; align-items: center; }
+  .pref span { min-width: 18px; text-align: center; font-weight: 700; color: var(--accent); }
+  .bar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
+  #toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); background: var(--text); color: var(--card); padding: 10px 16px; border-radius: 10px; max-width: min(640px, calc(100vw - 32px)); display: none; }
+  .note { color: var(--muted); font-size: 13.5px; margin: 0 0 12px; }
+  input { font: inherit; border-radius: 9px; border: 1px solid var(--line); background: var(--card); color: var(--text); padding: 6px 10px; }
+  .token-box { border: 1px solid var(--warn); background: var(--warn-bg); border-radius: 12px; padding: 12px; margin-bottom: 12px; }
+  #pairQr svg { display: block; width: min(260px, 70vw); height: auto; }
+  .token-box code { display: block; margin-top: 6px; font-size: 15px; word-break: break-all; user-select: all; color: var(--text); }
+  button.danger { color: var(--bad); border-color: var(--bad); }
+  label.inline { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
+  @media (max-width: 700px) { .hide-sm { display: none; } }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  h3 { font-size: 14px; margin: 18px 0 8px; color: var(--muted); }
+  .tools-list { font-size: 12.5px; color: var(--muted); }
+  .opt { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 12px; padding: 12px 0; border-bottom: 1px solid var(--line); align-items: center; }
+  .opt:last-child { border-bottom: 0; }
+  .opt .ctrl { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
+  .opt input[type=number] { width: 120px; }
+  .opt textarea { font: inherit; width: 100%; min-height: 90px; border-radius: 9px; border: 1px solid var(--line); background: var(--card); color: var(--text); padding: 8px 10px; grid-column: 1 / -1; }
+  @media (max-width: 700px) { .opt { grid-template-columns: 1fr; } .opt .ctrl { justify-content: flex-start; } }
+  nav.tabs { max-width: 1100px; margin: 0 auto; padding: 4px 16px 0; display: flex; gap: 6px; overflow-x: auto; }
+  nav.tabs button { border-radius: 999px; white-space: nowrap; }
+  nav.tabs button[aria-selected=true] { background: var(--accent); border-color: var(--accent); color: var(--card); font-weight: 600; }
+  [hidden] { display: none !important; }
+  .opt input[type=text], .opt input[type=password] { width: min(360px, 100%); }
+  .opt code { font-size: 12px; color: var(--muted); }
+  .banner { border: 1px solid var(--warn); background: var(--warn-bg); border-radius: 12px; padding: 12px; margin-bottom: 12px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .banner .sub { flex: 1; min-width: 200px; color: var(--text); }
+  .agent-icon { width: 40px; height: 40px; border-radius: 12px; object-fit: cover; display: grid; place-items: center; font-weight: 700; color: #fff; flex: none; }
+  .agent-cell { display: flex; gap: 10px; align-items: center; }
+  .agent-edit { display: grid; gap: 6px; flex: 1; }
+  .agent-edit input { width: 100%; }
+  .agents-bar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 12px; }
+  .agents-bar .grow { flex: 1; min-width: 200px; }
+  .agent-add { display: grid; grid-template-columns: 160px 200px minmax(0, 1fr) auto; gap: 8px; margin-bottom: 12px; }
+  @media (max-width: 700px) { .agent-add { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <h1 data-i18n="title">Gateway · Administración</h1>
+  <select id="lang" aria-label="Idioma / Language / Langue">
+    <option value="es">Español</option><option value="fr">Français</option><option value="en">English</option>
+  </select>
+  <button id="refresh" data-i18n="refresh">Actualizar desde Hermes</button>
+</header>
+<nav class="tabs" id="tabs" role="tablist">
+  <button role="tab" data-go="status" data-i18n="tabStatus">Resumen</button>
+  <button role="tab" data-go="devices" data-i18n="tabDevices">Dispositivos</button>
+  <button role="tab" data-go="agents" data-i18n="tabAgents">Agentes</button>
+  <button role="tab" data-go="providers" data-i18n="tabProviders">Proveedores</button>
+  <button role="tab" data-go="models" data-i18n="tabModels">Modelos</button>
+  <button role="tab" data-go="settings" data-i18n="tabSettings">Ajustes</button>
+  <button role="tab" data-go="env" data-i18n="tabEnv">Entorno</button>
+  <button role="tab" data-go="security" data-i18n="tabSecurity">Seguridad</button>
+  <button role="tab" data-go="usage" data-i18n="tabUsage">Consumo</button>
+</nav>
+<main>
+  <section class="card stats" id="stats" data-tab="status"></section>
+
+  <section class="card" data-tab="devices">
+    <h2 data-i18n="devices">Dispositivos</h2>
+    <p class="note" data-i18n="devicesNote"></p>
+    <div class="bar" style="justify-content:flex-start;margin-bottom:12px">
+      <input id="newName" maxlength="60" data-i18n-placeholder="deviceNamePh" style="flex:1;min-width:180px">
+      <button class="primary" id="pair" data-i18n="pairPhone">Emparejar móvil (QR)</button>
+      <button id="create" data-i18n="createToken">Crear token fijo</button>
+    </div>
+    <div id="pairBox" class="token-box" hidden>
+      <div class="sub" id="pairLabel"></div>
+      <div id="pairQr" style="background:#fff;display:inline-block;border-radius:8px;margin-top:8px;max-width:100%"></div>
+      <div class="sub" style="margin-top:6px"><span data-i18n="pairManual"></span> <code id="pairCode" style="display:inline"></code> · <span id="pairUrl"></span></div>
+      <div class="sub" id="pairExpires"></div>
+      <div class="bar" style="justify-content:flex-start;margin-top:8px">
+        <button id="pairDone" data-i18n="done">Hecho</button>
+      </div>
+    </div>
+    <div id="newToken" class="token-box" hidden>
+      <div class="sub" id="newTokenLabel"></div>
+      <code id="newTokenValue"></code>
+      <div class="bar" style="justify-content:flex-start;margin-top:8px">
+        <button id="copyToken" data-i18n="copy">Copiar</button>
+        <button id="hideToken" data-i18n="done">Hecho</button>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr>
+          <th data-i18n="colName">Nombre</th><th class="hide-sm" data-i18n="colCreated">Creado</th>
+          <th data-i18n="colLastSeen">Último uso</th><th class="hide-sm" data-i18n="colLastIp">Última IP</th><th class="hide-sm" data-i18n="colSessions">Sesiones</th><th data-i18n="colActions">Acciones</th>
+        </tr></thead>
+        <tbody id="devices"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="card" data-tab="agents">
+    <h2 data-i18n="agentsTitle">Agentes</h2>
+    <p class="note" data-i18n="agentsNote"></p>
+    <div class="agents-bar">
+      <label class="inline"><input type="checkbox" id="agentsAutosync"> <span data-i18n="agentsAutosync">Sincronizar automáticamente con Hermes</span></label>
+      <span class="grow" id="agentsExport"></span>
+      <button id="agentsSync" data-i18n="agentsSyncNow">Sincronizar ahora</button>
+      <button class="primary" id="agentsAddShow" data-i18n="agentsAdd">Añadir agente</button>
+    </div>
+    <div class="agent-add" id="agentsAddForm" hidden>
+      <input id="agentNewId" maxlength="64" data-i18n-placeholder="agentIdPh">
+      <input id="agentNewName" maxlength="60" data-i18n-placeholder="agentNamePh">
+      <input id="agentNewDesc" maxlength="300" data-i18n-placeholder="agentDescPh">
+      <div class="actions"><button class="primary" id="agentNewSave" data-i18n="save2">Guardar</button><button id="agentNewCancel" data-i18n="cancel">Cancelar</button></div>
+    </div>
+    <div id="agentsNew"></div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr>
+          <th data-i18n="colAgent">Agente</th><th class="hide-sm" data-i18n="colDescription">Descripción</th>
+          <th data-i18n="colInApp">En la app</th><th data-i18n="colActions">Acciones</th>
+        </tr></thead>
+        <tbody id="agents"></tbody>
+      </table>
+    </div>
+    <input type="file" id="agentIconFile" accept="image/png,image/jpeg,image/webp" hidden>
+  </section>
+
+  <section class="card" data-tab="providers">
+    <h2 data-i18n="providers">Proveedores</h2>
+    <p class="note" data-i18n="providersNote"></p>
+    <div class="providers" id="providers"></div>
+  </section>
+
+  <section class="card" data-tab="providers">
+    <h2 data-i18n="creditKeysTitle">Claves de consumo</h2>
+    <p class="note" data-i18n="creditKeysNote"></p>
+    <div id="creditKeys"></div>
+  </section>
+
+  <section class="card" data-tab="models">
+    <h2 data-i18n="models">Modelos</h2>
+    <p class="note" data-i18n-html="modelsNote"></p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr>
+          <th data-i18n="colPref">Pref.</th><th data-i18n="colModel">Modelo</th><th class="hide-sm" data-i18n="colProvider">Proveedor</th>
+          <th data-i18n="colState">Estado</th><th data-i18n="colDefault">Pred.</th><th data-i18n="colHidden">Oculto</th><th data-i18n="colActions">Acciones</th>
+        </tr></thead>
+        <tbody id="models"></tbody>
+      </table>
+    </div>
+    <div class="bar" style="margin-top:14px">
+      <span class="sub" id="dirty"></span>
+      <button id="discard" data-i18n="discard">Descartar cambios</button>
+      <button class="primary" id="save" data-i18n="save">Guardar</button>
+    </div>
+  </section>
+
+  <section class="card" data-tab="settings">
+    <h2 data-i18n="settingsTitle">Ajustes del Gateway</h2>
+    <p class="note" data-i18n="settingsNote"></p>
+    <div id="settings"></div>
+    <p class="note" id="agentPanel" style="margin-top:12px"></p>
+  </section>
+
+  <section class="card" data-tab="env">
+    <h2 data-i18n="envTitle">Entorno</h2>
+    <p class="note" data-i18n="envNote"></p>
+    <div id="envBanner" class="banner" hidden>
+      <div class="sub" id="envPending"></div>
+      <button class="primary" id="restart" data-i18n="restart">Reiniciar el Gateway</button>
+    </div>
+    <div id="env"></div>
+  </section>
+
+  <section class="card" data-tab="security">
+    <h2 data-i18n="securityTitle">Seguridad</h2>
+    <p class="note" id="securityNote"></p>
+    <h3 data-i18n="blockedTitle">IP bloqueadas</h3>
+    <div class="table-wrap"><table>
+      <thead><tr><th>IP</th><th data-i18n="colUntil">Hasta</th><th data-i18n="colActions">Acciones</th></tr></thead>
+      <tbody id="blocked"></tbody>
+    </table></div>
+    <h3 data-i18n="failuresTitle">Historial</h3>
+    <div class="bar" style="justify-content:flex-start;margin-bottom:8px">
+      <select id="eventKind">
+        <option value="" data-i18n="kindAll"></option><option value="new_network" data-i18n="kind_new_network"></option>
+        <option value="paired" data-i18n="kind_paired"></option><option value="device_deleted" data-i18n="kind_device_deleted"></option>
+        <option value="ip_blocked" data-i18n="kind_ip_blocked"></option><option value="auth_failed" data-i18n="kind_auth_failed"></option>
+      </select>
+    </div>
+    <div class="table-wrap"><table>
+      <thead><tr><th data-i18n="colWhen">Hora</th><th data-i18n="colEvent">Suceso</th><th>IP</th><th data-i18n="colDetail">Detalle</th></tr></thead>
+      <tbody id="failures"></tbody>
+    </table></div>
+  </section>
+
+  <section class="card" data-tab="status settings env">
+    <h2 data-i18n="changesTitle">Cambios de ajustes</h2>
+    <div class="table-wrap"><table>
+      <thead><tr><th data-i18n="colWhen">Hora</th><th data-i18n="colSetting">Ajuste</th><th data-i18n="colBefore">Antes</th><th data-i18n="colAfter">Después</th></tr></thead>
+      <tbody id="changes"></tbody>
+    </table></div>
+  </section>
+
+  <section class="card" data-tab="usage">
+    <h2 data-i18n="usage">Consumo por turno</h2>
+    <p class="note" data-i18n="usageNote"></p>
+    <div class="bar" style="justify-content:flex-start;margin-bottom:12px">
+      <select id="usageDays">
+        <option value="1" data-i18n="last24h"></option><option value="7" selected data-i18n="last7d"></option>
+        <option value="30" data-i18n="last30d"></option><option value="0" data-i18n="allTime"></option>
+      </select>
+      <button id="usageReload" data-i18n="reload">Recargar</button>
+      <a id="usageCsv" href="/admin/api/metrics.csv?days=7" download><button type="button" data-i18n="downloadCsv">Descargar CSV</button></a>
+    </div>
+    <div class="stats" id="usageStats"></div>
+    <h3 data-i18n="byModel">Por modelo</h3>
+    <div class="table-wrap"><table>
+      <thead><tr><th data-i18n="colModel">Modelo</th><th class="num" data-i18n="colTurns">Turnos</th><th class="num" data-i18n="colCalls">Llamadas</th>
+        <th class="num" data-i18n="colPromptCall">Prompt/llamada</th><th class="num hide-sm" data-i18n="colCacheRead">Caché leída</th>
+        <th class="num hide-sm" data-i18n="colOutput">Salida</th><th class="num" data-i18n="colCost">Coste</th><th class="num" data-i18n="colFailed">Fallidos</th></tr></thead>
+      <tbody id="usageModels"></tbody>
+    </table></div>
+    <h3 data-i18n="byTool">Por herramienta (lo que vuelve al contexto)</h3>
+    <div class="table-wrap"><table>
+      <thead><tr><th data-i18n="colTool">Herramienta</th><th class="num" data-i18n="colCalls">Llamadas</th>
+        <th class="num" data-i18n="colResultTotal">Resultado total</th><th class="num" data-i18n="colResultAvg">Media</th>
+        <th class="num hide-sm" data-i18n="colResultMax">Máximo</th><th class="num hide-sm" data-i18n="colArgs">Argumentos</th></tr></thead>
+      <tbody id="usageTools"></tbody>
+    </table></div>
+    <h3 data-i18n="lastTurns">Últimos turnos</h3>
+    <div class="table-wrap"><table>
+      <thead><tr><th data-i18n="colWhen">Hora</th><th data-i18n="colModel">Modelo</th><th class="num" data-i18n="colCalls">Llamadas</th>
+        <th class="num" data-i18n="colPromptCall">Prompt/llamada</th><th class="num hide-sm" data-i18n="colOutput">Salida</th>
+        <th class="num" data-i18n="colCost">Coste</th><th data-i18n="colTools">Herramientas</th><th class="num hide-sm" data-i18n="colSeconds">Seg.</th></tr></thead>
+      <tbody id="usageTurns"></tbody>
+    </table></div>
+  </section>
+</main>
+<div id="toast" role="status"></div>
+<script>
+"use strict";
+const I18N = {
+  es: {
+    tabAgents: "Agentes", agentsTitle: "Agentes de la app",
+    agentsNote: "Agentes que se pueden elegir en la app, en este orden. Cada uno es un profile de Hermes (el id es su nombre; «default» es el principal). Con la sincronización automática, los profiles nuevos aparecen solos y los que borres en Hermes desaparecen. El icono es el avatar del bot en Hermes salvo que subas uno propio (PNG, JPEG o WebP, hasta 512 KB).",
+    agentsAutosync: "Sincronizar automáticamente con Hermes", agentsSyncNow: "Sincronizar ahora", agentsAdd: "Añadir agente",
+    agentIdPh: "id (profile de Hermes)", agentNamePh: "Nombre en la app", agentDescPh: "Descripción",
+    colAgent: "Agente", colDescription: "Descripción", colInApp: "En la app",
+    agentSrcHermes: "Hermes", agentSrcManual: "Manual", agentMissing: "No existe en Hermes", agentFollow: "Nombre y descripción de Hermes",
+    agentIcon: "Icono", agentIconRemove: "Quitar icono", agentIconHermes: "Avatar de Hermes", agentIconCustom: "Icono propio",
+    agentShown: "Visible", agentHidden: "Oculto", agentsSaved: "Agentes guardados", agentIconSaved: "Icono guardado",
+    agentsExportOk: (n, when) => `Hermes: ${n} profiles (exportados ${when})`, agentsExportBad: (e) => `Sin datos de Hermes: ${e}`,
+    agentsNewTitle: "Profiles de Hermes que no están en la lista:", agentsAddThis: "Añadir",
+    agentsSynced: (a, r) => `Sincronizado: ${a.length ? "+" + a.join(", ") : "sin altas"}${r.length ? " · −" + r.join(", ") : ""}`,
+    devices: "Dispositivos", devicesNote: "Solo los dispositivos de esta lista acceden a la app. Lo normal es emparejar el móvil con un QR: la app guarda una clave que no sale del móvil y consigue tokens de acceso cortos firmando un reto. Los tokens fijos son el sistema anterior. Eliminar un dispositivo corta al momento sus conexiones.",
+    deviceNamePh: "Nombre del dispositivo (p. ej. Móvil de Paco)", createToken: "Crear token fijo", copy: "Copiar", copied: "Copiado", done: "Hecho",
+    newTokenFor: (n) => `Token de «${n}». Cópialo ahora: no se volverá a mostrar.`, colName: "Nombre", colCreated: "Creado", colLastSeen: "Último uso", colSessions: "Sesiones",
+    rename: "Renombrar", save2: "Guardar", cancel: "Cancelar", remove: "Eliminar", confirmRemove: "¿Eliminar?", connectedNow: "Conectado", never: "Sin uso desde el último reinicio",
+    noDevices: "No hay ningún token: la app no puede conectarse.", nameRequired: "Escribe un nombre", deleted: "Token eliminado",
+    title: "Gateway · Administración", refresh: "Actualizar desde Hermes", providers: "Proveedores", models: "Modelos",
+    modelsNote: "Los <b>preferidos</b> (en orden) son los primeros a los que se cambia cuando un modelo se queda sin saldo o falla. Los <b>ocultos</b> no se ofrecen en la app. Un modelo que falla con un error del proveedor queda fuera un tiempo (24 h si es 401/403, 6 h si es 400/404, 15 min en otro caso); «Probar» hace un turno real en una sesión de Hermes que se borra al terminar.",
+    colPref: "Pref.", colModel: "Modelo", colProvider: "Proveedor", colState: "Estado", colDefault: "Pred.", colHidden: "Oculto", colActions: "Acciones",
+    discard: "Descartar cambios", save: "Guardar", dirty: "Hay cambios sin guardar", saved: "Guardado", refreshed: "Lista y saldo actualizados",
+    error: "Error", hermes: "Hermes", staticList: "Lista fija", connected: "Conectado", noAnswer: "Sin respuesta",
+    modelList: "Lista de modelos", usableOf: (a, b) => `${a} de ${b} utilizables`, updated: "Actualizada",
+    effectiveDefault: "Predeterminado efectivo", sessions: "Sesiones", sessionsValue: (c, r) => `${c} conectadas · ${r} registradas`,
+    noProviders: "Hermes no anuncia proveedores con credencial.",
+    free: "Gratis", noData: "Sin datos", notQueryable: "Saldo no consultable", balance: "Saldo", yes: "sí", lowBalance: "Saldo bajo",
+    noBalance: "Sin saldo", unknownBalance: "Saldo desconocido", freeAvailable: "Gratis · disponible", available: "Disponible",
+    hidden: "Oculto", failsUntil: (st, until) => `Falla (HTTP ${st}) hasta ${until}`,
+    up: "Subir", down: "Bajar", unpref: "Quitar de preferidos", pref: "Añadir a preferidos", default: "Predeterminado",
+    test: "Probar", testing: "Probando…", reactivate: "Reactivar", emptyReply: "(respuesta vacía)",
+    usage: "Consumo por turno", usageNote: "Cada turno de la app: llamadas al modelo, tokens enviados (prompt = entrada + caché), coste estimado por Hermes y tamaño de lo que devuelven las herramientas, que se queda en el contexto y se reenvía en cada llamada siguiente. No se guarda el texto de los mensajes.",
+    last24h: "Últimas 24 h", last7d: "Últimos 7 días", last30d: "Últimos 30 días", allTime: "Todo", reload: "Recargar", downloadCsv: "Descargar CSV",
+    byModel: "Por modelo", byTool: "Por herramienta (lo que vuelve al contexto)", lastTurns: "Últimos turnos",
+    colTurns: "Turnos", colCalls: "Llamadas", colPromptCall: "Prompt/llamada", colCacheRead: "Caché leída", colOutput: "Salida", colCost: "Coste",
+    colFailed: "Fallidos", colTool: "Herramienta", colResultTotal: "Resultado total", colResultAvg: "Media", colResultMax: "Máximo", colArgs: "Argumentos",
+    colWhen: "Hora", colTools: "Herramientas", colSeconds: "Seg.", turns: "Turnos", calls: "Llamadas al modelo", promptTokens: "Tokens de prompt",
+    promptPerCall: "Prompt medio por llamada", cost: "Coste estimado", compactions: "Compactaciones", noTurns: "Sin turnos en este periodo.",
+    compacted: "compactado", chars: "car.", waited: (s) => `esperó ${s} s`,
+    settingsTitle: "Ajustes del Gateway", settingsNote: "Se aplican al momento, sin reiniciar. Lo que cambies aquí manda sobre el .env; «Restablecer» vuelve al valor del .env o al de fábrica. La configuración del agente (Hermes) se hace en su propio panel.",
+    srcAdmin: "Cambiado aquí", srcEnv: "Del .env", srcDefault: "De fábrica", saveOne: "Guardar", resetOne: "Restablecer", yesOpt: "Sí", noOpt: "No",
+    defaultIs: (v) => `Por defecto: ${v}`, settingSaved: "Ajuste guardado", settingReset: "Ajuste restablecido",
+    agentPanel: (u) => `Configuración del agente (compactación, reintentos, herramientas bajo demanda…): <a href="${u}" target="_blank" rel="noopener">panel del agente</a>. El umbral de contexto de aquí debe coincidir con el suyo.`,
+    agentPanelNone: "La configuración del agente (Hermes) se hace en su propio panel. El umbral de contexto de aquí debe coincidir con el suyo.",
+    changesTitle: "Cambios de ajustes", colSetting: "Ajuste", colBefore: "Antes", colAfter: "Después", resetMark: "(restablecido)", noChanges: "Sin cambios.",
+    tabStatus: "Resumen", tabSettings: "Ajustes", tabEnv: "Entorno", tabSecurity: "Seguridad", tabUsage: "Consumo",
+    colLastIp: "Última IP", networksN: (n) => `${n} redes`, colEvent: "Suceso", colDetail: "Detalle", kindAll: "Todos los sucesos",
+    kind_new_network: "Red nueva", kind_paired: "Emparejado", kind_device_deleted: "Dispositivo eliminado", kind_ip_blocked: "IP bloqueada", kind_auth_failed: "Credencial no válida",
+    pairPhone: "Emparejar móvil (QR)", pairFor: (n) => `Escanea este código con la app en «${n}» (Ajustes › Conexión › Emparejar con QR). Solo vale una vez.`,
+    pairManual: "Sin cámara: código", pairExpiresIn: (s) => `Caduca en ${s} s`, pairExpired: "Código caducado: genera otro.", pairDoneOk: "Emparejado",
+    kindKey: "Clave del móvil", kindToken: "Token fijo", legacyWarn: "Hay tokens fijos: desactiva «Aceptar tokens fijos» (Ajustes › Seguridad) cuando todos los móviles estén emparejados.",
+    tabDevices: "Dispositivos", tabProviders: "Proveedores", tabModels: "Modelos",
+    providersNote: "Proveedores con credencial en el agente (Hermes) y su saldo. Las claves para usar los modelos se configuran en Hermes; aquí solo las de consumo.",
+    creditKeysTitle: "Claves de consumo", creditKeysNote: "Claves para leer el saldo o el gasto de cada proveedor que lo permite. Se aplican al momento y nunca se muestran. Sin saldo conocido, un proveedor se ofrece igual; si se sabe que está a cero, la app solo ofrece sus modelos gratuitos.",
+    inHermes: "Con credencial en el agente", notInHermes: "Sin credencial en el agente", createKey: "Crear clave", liveSaved: "Guardada: se aplica ya",
+    envTitle: "Entorno", envNote: "Variables de entorno del Gateway. El .env da los valores iniciales; lo que cambies aquí se guarda en el propio Gateway, manda sobre el .env y se aplica al reiniciarlo. Los secretos nunca se muestran: solo si están puestos. Otros valores están en Ajustes (se aplican al momento) el modelo predeterminado y los preferidos, en Modelos, y las claves de consumo, en Proveedores.",
+    envPending: (n) => `Cambios pendientes de aplicar: ${n}. El reinicio corta unos segundos la conexión de los móviles.`,
+    restart: "Reiniciar el Gateway", restartConfirm: "¿Reiniciar ahora?", restarting: "Reiniciando…", restarted: "Gateway reiniciado: cambios aplicados", restartSlow: "El Gateway tarda en volver; recarga la página en un momento.",
+    pendingChip: "Pendiente de reiniciar", envValue: (v) => `En el .env: ${v}`, envEmpty: "vacío", newSecretPh: "Nuevo valor (no se muestra el actual)", newPasswordPh: "Nueva contraseña (mín. 10)",
+    clearOne: "Vaciar", backToEnv: "Volver al .env", envSaved: "Guardado: se aplica al reiniciar", envReset: "Vuelve al valor del .env al reiniciar",
+    securityTitle: "Seguridad", securityNote: (ip) => `Desde Internet solo se publican /api/v1 y /health; /admin solo responde desde las redes de administración (Entorno) y nunca se bloquean. Tras varias credenciales no válidas, una IP queda bloqueada (umbrales en Ajustes › Seguridad, donde también se eligen los avisos push de dispositivo y red nuevos). Tu IP: ${ip || "?"}.`,
+    blockedTitle: "IP bloqueadas", failuresTitle: "Historial de seguridad (se conserva al reiniciar)", colUntil: "Hasta", colWhere: "Dónde",
+    unblock: "Desbloquear", unblocked: "IP desbloqueada", noBlocked: "Ninguna IP bloqueada.", noFailures: "Sin intentos fallidos.", secretSet: "Configurado", secretMissing: "Falta",
+    budgetNeedsKey: "Para estimar el saldo, añade OPENAI_ADMIN_KEY (Admin key con permiso api.usage.read) al .env del Gateway y recréalo.",
+    budgetPh: "Saldo que marca ahora la web del proveedor (USD)", budgetSave: "Apuntar", budgetClear: "Quitar", budgetSaved: "Saldo apuntado",
+    budgetSpent: (x, d) => `Gastado desde ${d}: ${x} $ (el proveedor lo actualiza con retraso)`,
+    budgetSpent30: (x, d) => `Sin saldo apuntado. Gastado desde ${d}: ${x} $`, budgetSet: (a, d) => `apuntado ${a} $ el ${d}`,
+  },
+  fr: {
+    tabAgents: "Agents", agentsTitle: "Agents de l’app",
+    agentsNote: "Agents sélectionnables dans l’app, dans cet ordre. Chacun est un profil Hermes (l’id est son nom ; « default » est le principal). Avec la synchronisation automatique, les nouveaux profils apparaissent seuls et ceux supprimés dans Hermes disparaissent. L’icône est l’avatar du bot dans Hermes, sauf si vous en envoyez une (PNG, JPEG ou WebP, 512 Ko max.).",
+    agentsAutosync: "Synchroniser automatiquement avec Hermes", agentsSyncNow: "Synchroniser", agentsAdd: "Ajouter un agent",
+    agentIdPh: "id (profil Hermes)", agentNamePh: "Nom dans l’app", agentDescPh: "Description",
+    colAgent: "Agent", colDescription: "Description", colInApp: "Dans l’app",
+    agentSrcHermes: "Hermes", agentSrcManual: "Manuel", agentMissing: "Absent de Hermes", agentFollow: "Nom et description de Hermes",
+    agentIcon: "Icône", agentIconRemove: "Retirer l’icône", agentIconHermes: "Avatar Hermes", agentIconCustom: "Icône propre",
+    agentShown: "Visible", agentHidden: "Masqué", agentsSaved: "Agents enregistrés", agentIconSaved: "Icône enregistrée",
+    agentsExportOk: (n, when) => `Hermes : ${n} profils (exportés ${when})`, agentsExportBad: (e) => `Pas de données Hermes : ${e}`,
+    agentsNewTitle: "Profils Hermes absents de la liste :", agentsAddThis: "Ajouter",
+    agentsSynced: (a, r) => `Synchronisé : ${a.length ? "+" + a.join(", ") : "rien de nouveau"}${r.length ? " · −" + r.join(", ") : ""}`,
+    devices: "Appareils", devicesNote: "Seuls les appareils de cette liste accèdent à l’app. Normalement, on appaire le téléphone par QR : l’app garde une clé qui ne quitte pas le téléphone et obtient des jetons d’accès courts en signant un défi. Les jetons fixes sont l’ancien système. Supprimer un appareil coupe immédiatement ses connexions.",
+    deviceNamePh: "Nom de l’appareil (ex. Téléphone de Paco)", createToken: "Créer un jeton fixe", copy: "Copier", copied: "Copié", done: "Terminé",
+    newTokenFor: (n) => `Jeton de « ${n} ». Copie-le maintenant : il ne sera plus affiché.`, colName: "Nom", colCreated: "Créé", colLastSeen: "Dernière utilisation", colSessions: "Sessions",
+    rename: "Renommer", save2: "Enregistrer", cancel: "Annuler", remove: "Supprimer", confirmRemove: "Supprimer ?", connectedNow: "Connecté", never: "Pas utilisé depuis le dernier redémarrage",
+    noDevices: "Aucun jeton : l’app ne peut pas se connecter.", nameRequired: "Saisis un nom", deleted: "Jeton supprimé",
+    title: "Gateway · Administration", refresh: "Actualiser depuis Hermes", providers: "Fournisseurs", models: "Modèles",
+    modelsNote: "Les <b>préférés</b> (dans l'ordre) sont les premiers vers lesquels on bascule quand un modèle n'a plus de crédit ou échoue. Les <b>masqués</b> ne sont pas proposés dans l'app. Un modèle qui échoue avec une erreur du fournisseur est écarté un temps (24 h pour 401/403, 6 h pour 400/404, 15 min sinon) ; « Tester » lance un vrai tour dans une session Hermes supprimée ensuite.",
+    colPref: "Préf.", colModel: "Modèle", colProvider: "Fournisseur", colState: "État", colDefault: "Déf.", colHidden: "Masqué", colActions: "Actions",
+    discard: "Annuler les modifications", save: "Enregistrer", dirty: "Modifications non enregistrées", saved: "Enregistré", refreshed: "Liste et crédit actualisés",
+    error: "Erreur", hermes: "Hermes", staticList: "Liste fixe", connected: "Connecté", noAnswer: "Pas de réponse",
+    modelList: "Liste des modèles", usableOf: (a, b) => `${a} sur ${b} utilisables`, updated: "Mise à jour",
+    effectiveDefault: "Modèle par défaut effectif", sessions: "Sessions", sessionsValue: (c, r) => `${c} connectées · ${r} enregistrées`,
+    noProviders: "Hermes n'annonce aucun fournisseur avec identifiants.",
+    free: "Gratuit", noData: "Pas de données", notQueryable: "Crédit non consultable", balance: "Crédit", yes: "oui", lowBalance: "Crédit faible",
+    noBalance: "Sans crédit", unknownBalance: "Crédit inconnu", freeAvailable: "Gratuit · disponible", available: "Disponible",
+    hidden: "Masqué", failsUntil: (st, until) => `Échec (HTTP ${st}) jusqu'au ${until}`,
+    up: "Monter", down: "Descendre", unpref: "Retirer des préférés", pref: "Ajouter aux préférés", default: "Par défaut",
+    test: "Tester", testing: "Test…", reactivate: "Réactiver", emptyReply: "(réponse vide)",
+    usage: "Consommation par tour", usageNote: "Chaque tour de l’app : appels au modèle, jetons envoyés (prompt = entrée + cache), coût estimé par Hermes et taille de ce que renvoient les outils, qui reste dans le contexte et est renvoyé à chaque appel suivant. Le texte des messages n’est pas enregistré.",
+    last24h: "Dernières 24 h", last7d: "7 derniers jours", last30d: "30 derniers jours", allTime: "Tout", reload: "Recharger", downloadCsv: "Télécharger le CSV",
+    byModel: "Par modèle", byTool: "Par outil (ce qui revient dans le contexte)", lastTurns: "Derniers tours",
+    colTurns: "Tours", colCalls: "Appels", colPromptCall: "Prompt/appel", colCacheRead: "Cache lu", colOutput: "Sortie", colCost: "Coût",
+    colFailed: "Échecs", colTool: "Outil", colResultTotal: "Résultat total", colResultAvg: "Moyenne", colResultMax: "Maximum", colArgs: "Arguments",
+    colWhen: "Heure", colTools: "Outils", colSeconds: "Sec.", turns: "Tours", calls: "Appels au modèle", promptTokens: "Jetons de prompt",
+    promptPerCall: "Prompt moyen par appel", cost: "Coût estimé", compactions: "Compactages", noTurns: "Aucun tour sur cette période.",
+    compacted: "compacté", chars: "car.", waited: (s) => `a attendu ${s} s`,
+    settingsTitle: "Réglages du Gateway", settingsNote: "Appliqués immédiatement, sans redémarrer. Ce que tu changes ici prime sur le .env ; « Réinitialiser » revient à la valeur du .env ou d’usine. La configuration de l’agent (Hermes) se fait dans son propre panneau.",
+    srcAdmin: "Modifié ici", srcEnv: "Du .env", srcDefault: "D’usine", saveOne: "Enregistrer", resetOne: "Réinitialiser", yesOpt: "Oui", noOpt: "Non",
+    defaultIs: (v) => `Par défaut : ${v}`, settingSaved: "Réglage enregistré", settingReset: "Réglage réinitialisé",
+    agentPanel: (u) => `Configuration de l’agent (compactage, tentatives, outils à la demande…) : <a href="${u}" target="_blank" rel="noopener">panneau de l’agent</a>. Le seuil de contexte ici doit correspondre au sien.`,
+    agentPanelNone: "La configuration de l’agent (Hermes) se fait dans son propre panneau. Le seuil de contexte ici doit correspondre au sien.",
+    changesTitle: "Modifications des réglages", colSetting: "Réglage", colBefore: "Avant", colAfter: "Après", resetMark: "(réinitialisé)", noChanges: "Aucune modification.",
+    tabStatus: "Résumé", tabSettings: "Réglages", tabEnv: "Environnement", tabSecurity: "Sécurité", tabUsage: "Consommation",
+    colLastIp: "Dernière IP", networksN: (n) => `${n} réseaux`, colEvent: "Événement", colDetail: "Détail", kindAll: "Tous les événements",
+    kind_new_network: "Nouveau réseau", kind_paired: "Appairé", kind_device_deleted: "Appareil supprimé", kind_ip_blocked: "IP bloquée", kind_auth_failed: "Identifiant invalide",
+    pairPhone: "Appairer un téléphone (QR)", pairFor: (n) => `Scanne ce code avec l’app sur « ${n} » (Réglages › Connexion › Appairer par QR). Valable une seule fois.`,
+    pairManual: "Sans caméra : code", pairExpiresIn: (s) => `Expire dans ${s} s`, pairExpired: "Code expiré : génère-en un autre.", pairDoneOk: "Appairé",
+    kindKey: "Clé du téléphone", kindToken: "Jeton fixe", legacyWarn: "Il reste des jetons fixes : désactive « Accepter les jetons fixes » (Réglages › Sécurité) quand tous les téléphones seront appairés.",
+    tabDevices: "Appareils", tabProviders: "Fournisseurs", tabModels: "Modèles",
+    providersNote: "Fournisseurs configurés dans l’agent (Hermes) et leur solde. Les clés pour utiliser les modèles se configurent dans Hermes ; ici seulement celles de consommation.",
+    creditKeysTitle: "Clés de consommation", creditKeysNote: "Clés pour lire le solde ou les dépenses de chaque fournisseur qui le permet. Appliquées immédiatement et jamais affichées. Sans solde connu, un fournisseur reste proposé ; s’il est à zéro, l’app ne propose que ses modèles gratuits.",
+    inHermes: "Configuré dans l’agent", notInHermes: "Non configuré dans l’agent", createKey: "Créer une clé", liveSaved: "Enregistrée : appliquée",
+    envTitle: "Environnement", envNote: "Variables d’environnement du Gateway. Le .env fournit les valeurs initiales ; ce que vous changez ici est stocké dans le Gateway, prime sur le .env et s’applique au redémarrage. Les secrets ne sont jamais affichés : seulement s’ils sont définis. D’autres valeurs sont dans Réglages (immédiates) le modèle par défaut et les préférés dans Modèles, et les clés de consommation dans Fournisseurs.",
+    envPending: (n) => `Modifications à appliquer : ${n}. Le redémarrage coupe quelques secondes la connexion des téléphones.`,
+    restart: "Redémarrer le Gateway", restartConfirm: "Redémarrer maintenant ?", restarting: "Redémarrage…", restarted: "Gateway redémarré : modifications appliquées", restartSlow: "Le Gateway tarde à revenir ; rechargez la page dans un instant.",
+    pendingChip: "En attente de redémarrage", envValue: (v) => `Dans le .env : ${v}`, envEmpty: "vide", newSecretPh: "Nouvelle valeur (l’actuelle n’est pas affichée)", newPasswordPh: "Nouveau mot de passe (10 min.)",
+    clearOne: "Vider", backToEnv: "Revenir au .env", envSaved: "Enregistré : appliqué au redémarrage", envReset: "Revient à la valeur du .env au redémarrage",
+    securityTitle: "Sécurité", securityNote: (ip) => `Depuis Internet, seuls /api/v1 et /health sont publiés ; /admin ne répond que depuis les réseaux d’administration (Environnement), jamais bloqués. Après plusieurs identifiants invalides, une IP est bloquée (seuils et avis push d’appareil ou de réseau nouveaux dans Réglages › Sécurité). Votre IP : ${ip || "?"}.`,
+    blockedTitle: "IP bloquées", failuresTitle: "Historique de sécurité (conservé au redémarrage)", colUntil: "Jusqu’à", colWhere: "Où",
+    unblock: "Débloquer", unblocked: "IP débloquée", noBlocked: "Aucune IP bloquée.", noFailures: "Aucune tentative échouée.", secretSet: "Défini", secretMissing: "Manquant",
+    budgetNeedsKey: "Pour estimer le crédit, ajoute OPENAI_ADMIN_KEY (clé Admin avec la permission api.usage.read) au .env du Gateway et recrée-le.",
+    budgetPh: "Crédit affiché maintenant sur le site du fournisseur (USD)", budgetSave: "Noter", budgetClear: "Retirer", budgetSaved: "Crédit noté",
+    budgetSpent: (x, d) => `Dépensé depuis ${d} : ${x} $ (le fournisseur le met à jour avec du retard)`,
+    budgetSpent30: (x, d) => `Aucun crédit noté. Dépensé depuis ${d} : ${x} $`, budgetSet: (a, d) => `noté ${a} $ le ${d}`,
+  },
+  en: {
+    tabAgents: "Agents", agentsTitle: "App agents",
+    agentsNote: "Agents selectable in the app, in this order. Each one is a Hermes profile (the id is its name; “default” is the main one). With automatic sync, new profiles appear on their own and those you delete in Hermes disappear. The icon is the bot’s Hermes avatar unless you upload your own (PNG, JPEG or WebP, up to 512 KB).",
+    agentsAutosync: "Sync automatically with Hermes", agentsSyncNow: "Sync now", agentsAdd: "Add agent",
+    agentIdPh: "id (Hermes profile)", agentNamePh: "Name in the app", agentDescPh: "Description",
+    colAgent: "Agent", colDescription: "Description", colInApp: "In the app",
+    agentSrcHermes: "Hermes", agentSrcManual: "Manual", agentMissing: "Not in Hermes", agentFollow: "Name and description from Hermes",
+    agentIcon: "Icon", agentIconRemove: "Remove icon", agentIconHermes: "Hermes avatar", agentIconCustom: "Custom icon",
+    agentShown: "Shown", agentHidden: "Hidden", agentsSaved: "Agents saved", agentIconSaved: "Icon saved",
+    agentsExportOk: (n, when) => `Hermes: ${n} profiles (exported ${when})`, agentsExportBad: (e) => `No Hermes data: ${e}`,
+    agentsNewTitle: "Hermes profiles not in the list:", agentsAddThis: "Add",
+    agentsSynced: (a, r) => `Synced: ${a.length ? "+" + a.join(", ") : "nothing new"}${r.length ? " · −" + r.join(", ") : ""}`,
+    devices: "Devices", devicesNote: "Only the devices in this list can use the app. Normally the phone is paired with a QR: the app keeps a key that never leaves the phone and gets short access tokens by signing a challenge. Fixed tokens are the old system. Deleting a device cuts its connections immediately.",
+    deviceNamePh: "Device name (e.g. Paco’s phone)", createToken: "Create fixed token", copy: "Copy", copied: "Copied", done: "Done",
+    newTokenFor: (n) => `Token for “${n}”. Copy it now: it won’t be shown again.`, colName: "Name", colCreated: "Created", colLastSeen: "Last used", colSessions: "Sessions",
+    rename: "Rename", save2: "Save", cancel: "Cancel", remove: "Delete", confirmRemove: "Delete?", connectedNow: "Connected", never: "Not used since last restart",
+    noDevices: "There are no tokens: the app can’t connect.", nameRequired: "Enter a name", deleted: "Token deleted",
+    title: "Gateway · Administration", refresh: "Refresh from Hermes", providers: "Providers", models: "Models",
+    modelsNote: "<b>Preferred</b> models (in order) are the first ones used when a model runs out of credit or fails. <b>Hidden</b> models are not offered in the app. A model that fails with a provider error is left out for a while (24 h for 401/403, 6 h for 400/404, 15 min otherwise); “Test” runs a real turn in a Hermes session that is deleted afterwards.",
+    colPref: "Pref.", colModel: "Model", colProvider: "Provider", colState: "Status", colDefault: "Def.", colHidden: "Hidden", colActions: "Actions",
+    discard: "Discard changes", save: "Save", dirty: "Unsaved changes", saved: "Saved", refreshed: "List and credit refreshed",
+    error: "Error", hermes: "Hermes", staticList: "Fixed list", connected: "Connected", noAnswer: "No answer",
+    modelList: "Model list", usableOf: (a, b) => `${a} of ${b} usable`, updated: "Updated",
+    effectiveDefault: "Effective default", sessions: "Sessions", sessionsValue: (c, r) => `${c} connected · ${r} registered`,
+    noProviders: "Hermes reports no providers with credentials.",
+    free: "Free", noData: "No data", notQueryable: "Credit not queryable", balance: "Credit", yes: "yes", lowBalance: "Low credit",
+    noBalance: "No credit", unknownBalance: "Unknown credit", freeAvailable: "Free · available", available: "Available",
+    hidden: "Hidden", failsUntil: (st, until) => `Failing (HTTP ${st}) until ${until}`,
+    up: "Move up", down: "Move down", unpref: "Remove from preferred", pref: "Add to preferred", default: "Default",
+    test: "Test", testing: "Testing…", reactivate: "Reactivate", emptyReply: "(empty reply)",
+    usage: "Usage per turn", usageNote: "Each app turn: model calls, tokens sent (prompt = input + cache), cost estimated by Hermes and the size of what tools return, which stays in the context and is resent on every following call. Message text is not stored.",
+    last24h: "Last 24 h", last7d: "Last 7 days", last30d: "Last 30 days", allTime: "All", reload: "Reload", downloadCsv: "Download CSV",
+    byModel: "By model", byTool: "By tool (what goes back into the context)", lastTurns: "Latest turns",
+    colTurns: "Turns", colCalls: "Calls", colPromptCall: "Prompt/call", colCacheRead: "Cache read", colOutput: "Output", colCost: "Cost",
+    colFailed: "Failed", colTool: "Tool", colResultTotal: "Total result", colResultAvg: "Average", colResultMax: "Maximum", colArgs: "Arguments",
+    colWhen: "Time", colTools: "Tools", colSeconds: "Sec.", turns: "Turns", calls: "Model calls", promptTokens: "Prompt tokens",
+    promptPerCall: "Average prompt per call", cost: "Estimated cost", compactions: "Compactions", noTurns: "No turns in this period.",
+    compacted: "compacted", chars: "chars", waited: (s) => `waited ${s} s`,
+    settingsTitle: "Gateway settings", settingsNote: "Applied immediately, no restart. What you change here overrides the .env; “Reset” goes back to the .env or factory value. The agent (Hermes) is configured in its own panel.",
+    srcAdmin: "Changed here", srcEnv: "From .env", srcDefault: "Factory", saveOne: "Save", resetOne: "Reset", yesOpt: "Yes", noOpt: "No",
+    defaultIs: (v) => `Default: ${v}`, settingSaved: "Setting saved", settingReset: "Setting reset",
+    agentPanel: (u) => `Agent configuration (compaction, retries, on-demand tools…): <a href="${u}" target="_blank" rel="noopener">agent panel</a>. The context threshold here must match its own.`,
+    agentPanelNone: "The agent (Hermes) is configured in its own panel. The context threshold here must match its own.",
+    changesTitle: "Setting changes", colSetting: "Setting", colBefore: "Before", colAfter: "After", resetMark: "(reset)", noChanges: "No changes.",
+    tabStatus: "Summary", tabSettings: "Settings", tabEnv: "Environment", tabSecurity: "Security", tabUsage: "Usage",
+    colLastIp: "Last IP", networksN: (n) => `${n} networks`, colEvent: "Event", colDetail: "Detail", kindAll: "All events",
+    kind_new_network: "New network", kind_paired: "Paired", kind_device_deleted: "Device deleted", kind_ip_blocked: "IP blocked", kind_auth_failed: "Invalid credential",
+    pairPhone: "Pair phone (QR)", pairFor: (n) => `Scan this code with the app on “${n}” (Settings › Connection › Pair with QR). Works once.`,
+    pairManual: "No camera: code", pairExpiresIn: (s) => `Expires in ${s} s`, pairExpired: "Code expired: generate another.", pairDoneOk: "Paired",
+    kindKey: "Phone key", kindToken: "Fixed token", legacyWarn: "Fixed tokens remain: turn off “Accept fixed tokens” (Settings › Security) once every phone is paired.",
+    tabDevices: "Devices", tabProviders: "Providers", tabModels: "Models",
+    providersNote: "Providers with credentials in the agent (Hermes) and their balance. Keys to use the models are configured in Hermes; here only usage keys.",
+    creditKeysTitle: "Usage keys", creditKeysNote: "Keys to read the balance or spend of each provider that allows it. Applied immediately and never shown. With unknown balance a provider is still offered; if known to be empty, the app only offers its free models.",
+    inHermes: "Configured in the agent", notInHermes: "Not configured in the agent", createKey: "Create key", liveSaved: "Saved: applied now",
+    envTitle: "Environment", envNote: "Gateway environment variables. The .env provides the initial values; what you change here is stored in the Gateway itself, overrides the .env and applies on restart. Secrets are never shown, only whether they are set. Other values are under Settings (applied immediately) the default and preferred models under Models, and usage keys under Providers.",
+    envPending: (n) => `Changes waiting to apply: ${n}. Restarting drops the phones’ connection for a few seconds.`,
+    restart: "Restart the Gateway", restartConfirm: "Restart now?", restarting: "Restarting…", restarted: "Gateway restarted: changes applied", restartSlow: "The Gateway is slow to come back; reload the page in a moment.",
+    pendingChip: "Pending restart", envValue: (v) => `In the .env: ${v}`, envEmpty: "empty", newSecretPh: "New value (current one not shown)", newPasswordPh: "New password (min. 10)",
+    clearOne: "Clear", backToEnv: "Back to .env", envSaved: "Saved: applies on restart", envReset: "Back to the .env value on restart",
+    securityTitle: "Security", securityNote: (ip) => `From the Internet only /api/v1 and /health are published; /admin only answers from the admin networks (Environment), which are never blocked. After several invalid credentials an IP is blocked (thresholds and push alerts for new devices or networks under Settings › Security). Your IP: ${ip || "?"}.`,
+    blockedTitle: "Blocked IPs", failuresTitle: "Security history (kept across restarts)", colUntil: "Until", colWhere: "Where",
+    unblock: "Unblock", unblocked: "IP unblocked", noBlocked: "No blocked IPs.", noFailures: "No failed attempts.", secretSet: "Set", secretMissing: "Missing",
+    budgetNeedsKey: "To estimate the credit, add OPENAI_ADMIN_KEY (Admin key with the api.usage.read permission) to the Gateway .env and recreate it.",
+    budgetPh: "Credit shown now on the provider’s website (USD)", budgetSave: "Record", budgetClear: "Remove", budgetSaved: "Credit recorded",
+    budgetSpent: (x, d) => `Spent since ${d}: $${x} (the provider updates it with a delay)`,
+    budgetSpent30: (x, d) => `No credit recorded. Spent since ${d}: $${x}`, budgetSet: (a, d) => `recorded $${a} on ${d}`,
+  },
+};
+const LOCALES = {es: "es-ES", fr: "fr-FR", en: "en-GB"};
+let lang = (() => {
+  try { const saved = localStorage.getItem("gateway-admin-lang"); if (I18N[saved]) return saved; } catch (e) { /* sin almacenamiento */ }
+  const nav = (navigator.language || "es").slice(0, 2);
+  return I18N[nav] ? nav : "es";
+})();
+const t = (key, ...args) => { const v = I18N[lang][key] ?? I18N.es[key]; return typeof v === "function" ? v(...args) : v; };
+
+function applyStatic() {
+  document.documentElement.lang = lang;
+  document.title = t("title");
+  document.querySelectorAll("[data-i18n]").forEach((el) => (el.textContent = t(el.dataset.i18n)));
+  document.querySelectorAll("[data-i18n-html]").forEach((el) => (el.innerHTML = t(el.dataset.i18nHtml)));
+  document.querySelectorAll("[data-i18n-placeholder]").forEach((el) => (el.placeholder = t(el.dataset.i18nPlaceholder)));
+  document.getElementById("lang").value = lang;
+}
+
+let state = null;
+let renaming = null;   // id del dispositivo que se está renombrando
+let confirming = null; // id del dispositivo con «¿Eliminar?» a la vista
+let draft = null; // {preferred: [], hidden: Set, default_model}
+
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+const md = (s) => esc(s).replace(/`([^`]+)`/g, "<code>$1</code>");
+const fmtTime = (ts) => ts ? new Date(ts * 1000).toLocaleString(LOCALES[lang], {dateStyle: "short", timeStyle: "short"}) : "—";
+
+function toast(text, ms = 4000) {
+  const el = $("toast");
+  el.textContent = text;
+  el.style.display = "block";
+  clearTimeout(toast.t);
+  toast.t = setTimeout(() => (el.style.display = "none"), ms);
+}
+
+async function api(path, body) {
+  const opts = body === undefined ? {} : {
+    method: "POST",
+    headers: {"Content-Type": "application/json", "X-Admin": "1"},
+    body: JSON.stringify(body),
+  };
+  const resp = await fetch(path, {...opts, cache: "no-store", credentials: "same-origin"});
+  const data = await resp.json().catch(() => ({}));
+  if (!resp.ok) throw new Error(data.message || `HTTP ${resp.status}`);
+  return data;
+}
+
+function resetDraft() {
+  draft = {preferred: [...state.preferred], hidden: new Set(state.hidden), default_model: state.configured_default};
+}
+
+function isDirty() {
+  return JSON.stringify(draft.preferred) !== JSON.stringify(state.preferred)
+    || JSON.stringify([...draft.hidden].sort()) !== JSON.stringify([...state.hidden].sort())
+    || draft.default_model !== state.configured_default;
+}
+
+function creditChip(p) {
+  if (p.free) return `<span class="chip free">${t("free")}</span>`;
+  const c = p.credit;
+  if (!c) return `<span class="chip neutral">${t(p.credit_supported ? "noData" : "notQueryable")}</span>`;
+  const amount = c.balance ? `${Number(c.balance).toLocaleString(LOCALES[lang], {minimumFractionDigits: 2})} ${esc(c.currency || "")}` : "";
+  return {
+    ok: `<span class="chip ok">${t("balance")}: ${c.estimated ? "≈ " : ""}${amount || t("yes")}</span>`,
+    low: `<span class="chip warn">${t("lowBalance")}: ${c.estimated ? "≈ " : ""}${amount}</span>`,
+    empty: `<span class="chip bad">${t("noBalance")}</span>`,
+  }[c.status] || `<span class="chip neutral">${t("unknownBalance")}</span>`;
+}
+
+function budgetBlock(p) {
+  if (!p.budget_supported) return "";
+  if (!p.credit_supported) return `<div class="sub" style="flex-basis:100%">${t("budgetNeedsKey")}</div>`;
+  const c = p.credit || {};
+  const spent = c.spent != null ? t(p.budget ? "budgetSpent" : "budgetSpent30", c.spent, fmtTime(c.spent_since)) : "";
+  return `<div style="flex-basis:100%;display:grid;gap:6px">
+    <div class="sub">${esc(spent)}${p.budget ? ` · ${esc(t("budgetSet", p.budget.amount, fmtTime(p.budget.since)))}` : ""}</div>
+    <div class="bar" style="justify-content:flex-start">
+      <input data-role="budget" inputmode="decimal" placeholder="${esc(t("budgetPh"))}" style="flex:1;min-width:120px">
+      <button data-budget="save">${t("budgetSave")}</button>
+      ${p.budget ? `<button data-budget="clear">${t("budgetClear")}</button>` : ""}
+    </div></div>`;
+}
+
+function stateChip(m) {
+  switch (m.state) {
+    case "ok": return m.free ? `<span class="chip free">${t("freeAvailable")}</span>` : `<span class="chip ok">${t("available")}</span>`;
+    case "hidden": return `<span class="chip neutral">${t("hidden")}</span>`;
+    case "no_credit": return `<span class="chip bad">${t("noBalance")}</span>`;
+    case "down": return `<span class="chip bad" title="${esc(m.down.reason)}">${esc(t("failsUntil", m.down.status || "?", fmtTime(m.down.until)))}</span>`;
+  }
+  return "";
+}
+
+function render() {
+  const s = state;
+  const usable = s.models.filter((m) => m.state === "ok").length;
+  $("stats").innerHTML = [
+    [t("hermes"), s.model_source === "static" ? t("staticList") : t(s.hermes_ok ? "connected" : "noAnswer")],
+    [t("modelList"), t("usableOf", usable, s.models.length)],
+    [t("updated"), fmtTime(s.models_loaded_at)],
+    [t("effectiveDefault"), s.default],
+    [t("sessions"), t("sessionsValue", s.sessions.connected, s.sessions.registered)],
+  ].map(([l, v]) => `<div class="stat"><div class="label">${l}</div><div class="value">${esc(v)}</div></div>`).join("");
+
+  $("providers").innerHTML = s.providers.map((p) =>
+    `<div class="provider" style="flex-wrap:wrap" data-provider="${esc(p.id)}"><div><div class="name">${esc(p.name)}</div><div class="sub">${esc(p.id)}</div></div>${creditChip(p)}${budgetBlock(p)}</div>`
+  ).join("") || `<span class="sub">${t("noProviders")}</span>`;
+
+  $("models").innerHTML = s.models.map((m) => {
+    const pos = draft.preferred.indexOf(m.id);
+    const hidden = draft.hidden.has(m.id);
+    return `<tr class="${hidden ? "dim" : ""}" data-id="${esc(m.id)}">
+      <td><div class="pref">
+        ${pos >= 0
+          ? `<span>${pos + 1}</span><button data-act="up" title="${t("up")}">↑</button><button data-act="down" title="${t("down")}">↓</button><button data-act="unpref" title="${t("unpref")}">✕</button>`
+          : `<button data-act="pref" title="${t("pref")}">☆</button>`}
+      </div></td>
+      <td><div class="name">${esc(m.name)}</div><div class="sub">${esc(m.id)}${m.hermes_id !== m.id ? " · " + esc(m.hermes_id) : ""}</div></td>
+      <td class="hide-sm">${esc(m.provider_name)}</td>
+      <td>${stateChip(m)}</td>
+      <td><input type="radio" name="default" data-act="default" ${draft.default_model === m.id ? "checked" : ""} aria-label="${t("default")}"></td>
+      <td><input type="checkbox" data-act="hide" ${hidden ? "checked" : ""} aria-label="${t("hidden")}"></td>
+      <td><div class="actions">
+        <button data-act="test">${t("test")}</button>
+        ${m.state === "down" ? `<button data-act="reset">${t("reactivate")}</button>` : ""}
+      </div></td>
+    </tr>`;
+  }).join("");
+
+  renderDevices();
+  renderSecurity();
+  renderEnv();
+  const dirty = isDirty();
+  $("dirty").textContent = dirty ? t("dirty") : "";
+  $("save").disabled = !dirty;
+  $("discard").disabled = !dirty;
+}
+
+function renderDevices() {
+  const rows = state.devices || [];
+  $("devices").innerHTML = rows.map((d) => `<tr data-id="${esc(d.id)}">
+      <td>${renaming === d.id
+        ? `<input data-role="name" maxlength="60" value="${esc(d.name)}" style="width:100%">`
+        : `<div class="name">${esc(d.name)} <span class="chip ${d.kind === "key" ? "ok" : "warn"}">${t(d.kind === "key" ? "kindKey" : "kindToken")}</span></div><div class="sub">${esc(d.id)}</div>`}</td>
+      <td class="hide-sm">${fmtTime(d.created_at)}</td>
+      <td>${d.connected ? `<span class="chip ok">${t("connectedNow")}</span>` : (d.last_seen ? fmtTime(d.last_seen) : `<span class="sub">${t("never")}</span>`)}</td>
+      <td class="hide-sm">${d.last_ip ? `<code>${esc(d.last_ip)}</code>` : "—"}${d.networks > 1 ? `<div class="sub">${esc(t("networksN", d.networks))}</div>` : ""}</td>
+      <td class="hide-sm">${d.sessions}</td>
+      <td><div class="actions">${renaming === d.id
+        ? `<button data-dev="save">${t("save2")}</button><button data-dev="cancel">${t("cancel")}</button>`
+        : `<button data-dev="rename">${t("rename")}</button>
+           <button class="danger" data-dev="${confirming === d.id ? "confirm" : "delete"}">${t(confirming === d.id ? "confirmRemove" : "remove")}</button>`}
+      </div></td>
+    </tr>`).join("") || `<tr><td colspan="6"><span class="chip bad">${t("noDevices")}</span></td></tr>`;
+  if (rows.some((d) => d.kind === "token")) $("devices").innerHTML += `<tr><td colspan="6"><span class="sub">⚠️ ${t("legacyWarn")}</span></td></tr>`;
+}
+
+async function load(path = "/admin/api/state", body) {
+  try {
+    const keep = draft && state && isDirty() ? draft : null;
+    state = await api(path, body);
+    if (keep) draft = keep; else resetDraft();
+    render();
+  } catch (e) {
+    toast(`${t("error")}: ${e.message}`);
+  }
+}
+
+$("models").addEventListener("click", async (ev) => {
+  const el = ev.target.closest("[data-act]");
+  if (!el) return;
+  const id = el.closest("tr").dataset.id;
+  const act = el.dataset.act;
+  const pref = draft.preferred;
+  const i = pref.indexOf(id);
+  if (act === "pref") pref.push(id);
+  else if (act === "unpref") pref.splice(i, 1);
+  else if (act === "up" && i > 0) [pref[i - 1], pref[i]] = [pref[i], pref[i - 1]];
+  else if (act === "down" && i < pref.length - 1) [pref[i + 1], pref[i]] = [pref[i], pref[i + 1]];
+  else if (act === "default") draft.default_model = id;
+  else if (act === "hide") el.checked ? draft.hidden.add(id) : draft.hidden.delete(id);
+  else if (act === "reset") return load("/admin/api/reset", {model: id});
+  else if (act === "test") {
+    el.disabled = true;
+    el.textContent = t("testing");
+    try {
+      const r = await api("/admin/api/test", {model: id});
+      toast(`${r.ok ? "✅" : "❌"} ${id} (${r.seconds} s): ${r.reply || t("emptyReply")}`, 8000);
+      const keep = isDirty() ? draft : null;
+      state = r.state;
+      if (keep) draft = keep; else resetDraft();
+    } catch (e) {
+      toast(`${t("error")}: ${e.message}`);
+    }
+  }
+  render();
+});
+
+$("save").addEventListener("click", () => load("/admin/api/settings", {
+  preferred: draft.preferred, hidden: [...draft.hidden], default_model: draft.default_model,
+}).then(() => toast(t("saved"))));
+$("discard").addEventListener("click", () => { resetDraft(); render(); });
+$("refresh").addEventListener("click", () => load("/admin/api/refresh", {}).then(() => toast(t("refreshed"))));
+$("lang").addEventListener("change", (ev) => {
+  lang = ev.target.value;
+  try { localStorage.setItem("gateway-admin-lang", lang); } catch (e) { /* sin almacenamiento */ }
+  applyStatic();
+  if (state) render();
+  renderAgents();
+  renderUsage();
+  renderConfig();
+  renderEnv();
+  renderSecurity();
+});
+
+$("providers").addEventListener("click", async (ev) => {
+  const el = ev.target.closest("[data-budget]");
+  if (!el) return;
+  const box = el.closest("[data-provider]");
+  const amount = el.dataset.budget === "clear" ? "" : box.querySelector("[data-role=budget]").value.trim();
+  if (el.dataset.budget === "save" && !amount) return toast(t("budgetPh"));
+  await load("/admin/api/budget", {provider: box.dataset.provider, amount});
+  toast(t("budgetSaved"));
+});
+
+$("devices").addEventListener("click", async (ev) => {
+  const el = ev.target.closest("[data-dev]");
+  if (!el) return;
+  const row = el.closest("tr");
+  const id = row.dataset.id;
+  try {
+    switch (el.dataset.dev) {
+      case "rename": renaming = id; confirming = null; break;
+      case "cancel": renaming = null; break;
+      case "save": {
+        const name = row.querySelector("[data-role=name]").value.trim();
+        if (!name) return toast(t("nameRequired"));
+        state = await api("/admin/api/devices/rename", {id, name});
+        renaming = null;
+        break;
+      }
+      case "delete": confirming = id; renaming = null; setTimeout(() => { if (confirming === id) { confirming = null; renderDevices(); } }, 5000); break;
+      case "confirm": state = await api("/admin/api/devices/delete", {id}); confirming = null; toast(t("deleted")); break;
+    }
+  } catch (e) {
+    toast(`${t("error")}: ${e.message}`);
+  }
+  renderDevices();
+});
+
+$("create").addEventListener("click", async () => {
+  const name = $("newName").value.trim();
+  if (!name) return toast(t("nameRequired"));
+  try {
+    const r = await api("/admin/api/devices", {name});
+    state = r.state;
+    $("newName").value = "";
+    $("newTokenLabel").textContent = t("newTokenFor", name);
+    $("newTokenValue").textContent = r.token;
+    $("newToken").hidden = false;
+    render();
+  } catch (e) {
+    toast(`${t("error")}: ${e.message}`);
+  }
+});
+// ─── Emparejamiento por QR ────────────────────────────────────────────
+let pairTimer = null;
+let pairDevices = 0;
+$("pair").addEventListener("click", async () => {
+  const name = $("newName").value.trim();
+  if (!name) return toast(t("nameRequired"));
+  try {
+    const r = await api("/admin/api/devices/pair", {name});
+    $("pairLabel").textContent = t("pairFor", name);
+    $("pairQr").innerHTML = r.qr_svg;
+    $("pairCode").textContent = r.code;
+    $("pairUrl").textContent = r.url;
+    $("pairBox").hidden = false;
+    $("newName").value = "";
+    pairDevices = (state.devices || []).length;
+    const until = Date.now() + r.expires_in * 1000;
+    clearInterval(pairTimer);
+    pairTimer = setInterval(async () => {
+      const left = Math.round((until - Date.now()) / 1000);
+      if (left <= 0) { clearInterval(pairTimer); $("pairQr").innerHTML = ""; $("pairExpires").textContent = t("pairExpired"); return; }
+      $("pairExpires").textContent = t("pairExpiresIn", left);
+      if (left % 3 === 0) {
+        // Cuando la app se empareja aparece un dispositivo nuevo: se cierra el QR.
+        try {
+          const st = await api("/admin/api/state");
+          if ((st.devices || []).length > pairDevices) { state = st; render(); closePair(); toast(t("pairDoneOk")); }
+        } catch (e) { /* se reintenta */ }
+      }
+    }, 1000);
+  } catch (e) {
+    toast(`${t("error")}: ${e.message}`);
+  }
+});
+function closePair() { clearInterval(pairTimer); $("pairQr").innerHTML = ""; $("pairCode").textContent = ""; $("pairBox").hidden = true; }
+$("pairDone").addEventListener("click", closePair);
+$("copyToken").addEventListener("click", async () => {
+  try { await navigator.clipboard.writeText($("newTokenValue").textContent); toast(t("copied")); }
+  catch (e) { window.getSelection().selectAllChildren($("newTokenValue")); }
+});
+$("hideToken").addEventListener("click", () => { $("newTokenValue").textContent = ""; $("newToken").hidden = true; });
+
+const fmtN = (n) => n == null ? "—" : Number(n).toLocaleString(LOCALES[lang], {maximumFractionDigits: 0});
+const fmtUsd = (n) => n == null ? "—" : `${Number(n).toLocaleString(LOCALES[lang], {minimumFractionDigits: 2, maximumFractionDigits: 4})} $`;
+let usage = null;
+
+async function loadUsage() {
+  const days = $("usageDays").value;
+  $("usageCsv").href = `/admin/api/metrics.csv?days=${days}`;
+  try {
+    usage = await api(`/admin/api/metrics?days=${days}`);
+    renderUsage();
+  } catch (e) {
+    toast(`${t("error")}: ${e.message}`);
+  }
+}
+
+function renderUsage() {
+  if (!usage) return;
+  const tot = usage.summary.total;
+  $("usageStats").innerHTML = [
+    [t("turns"), fmtN(tot.turns)], [t("calls"), fmtN(tot.api_calls)], [t("promptTokens"), fmtN(tot.prompt_tokens)],
+    [t("promptPerCall"), fmtN(tot.prompt_tokens_per_call)], [t("cost"), fmtUsd(tot.cost_usd)],
+    [t("compactions"), fmtN(tot.compactions)],
+  ].map(([l, v]) => `<div class="stat"><div class="label">${l}</div><div class="value">${esc(v)}</div></div>`).join("");
+  const none = (cols) => `<tr><td colspan="${cols}"><span class="sub">${t("noTurns")}</span></td></tr>`;
+  $("usageModels").innerHTML = usage.summary.models.map((m) => `<tr>
+      <td class="name">${esc(m.model)}</td><td class="num">${fmtN(m.turns)}</td><td class="num">${fmtN(m.api_calls)}</td>
+      <td class="num">${fmtN(m.prompt_tokens_per_call)}</td><td class="num hide-sm">${fmtN(m.cache_read_tokens)}</td>
+      <td class="num hide-sm">${fmtN(m.output_tokens)}</td><td class="num">${fmtUsd(m.cost_usd)}</td>
+      <td class="num">${m.failed ? `<span class="chip bad">${fmtN(m.failed)}</span>` : "0"}</td></tr>`).join("") || none(8);
+  $("usageTools").innerHTML = usage.summary.tools.map((x) => `<tr>
+      <td class="name">${esc(x.name)}</td><td class="num">${fmtN(x.calls)}</td><td class="num">${fmtN(x.result_chars)}</td>
+      <td class="num">${fmtN(x.result_chars / x.calls)}</td><td class="num hide-sm">${fmtN(x.max_result_chars)}</td>
+      <td class="num hide-sm">${fmtN(x.args_chars)}</td></tr>`).join("") || none(6);
+  $("usageTurns").innerHTML = usage.turns.map((r) => {
+    const tools = (r.tools || []).map((x) => `${esc(x.name)} (${fmtN(x.result_chars)} ${t("chars")})`).join(", ");
+    const flags = [
+      r.status !== "ok" ? `<span class="chip bad">${esc(r.status)}</span>` : "",
+      r.compacted ? `<span class="chip warn">${t("compacted")}</span>` : "",
+      r.wait_s ? `<span class="chip neutral">${esc(t("waited", r.wait_s))}</span>` : "",
+    ].join(" ");
+    return `<tr>
+      <td>${fmtTime(r.ts)}<div class="sub">${esc(r.session_id)}</div></td>
+      <td><div class="name">${esc(r.model || "—")}</div>${flags}</td>
+      <td class="num">${fmtN(r.api_calls)}</td><td class="num">${fmtN(r.prompt_tokens_per_call)}</td>
+      <td class="num hide-sm">${fmtN(r.output_tokens)}</td><td class="num">${fmtUsd(r.cost_usd)}</td>
+      <td class="tools-list">${tools || "—"}</td><td class="num hide-sm">${fmtN(r.duration_s)}</td></tr>`;
+  }).join("") || none(8);
+}
+
+let cfg = null;
+
+async function loadConfig(path = "/admin/api/config", body) {
+  try {
+    cfg = await api(path, body);
+    renderConfig();
+    return true;
+  } catch (e) {
+    toast(`${t("error")}: ${e.message}`);
+    return false;
+  }
+}
+
+const fmtVal = (o, v) => v === null || v === undefined ? "—"
+  : o.kind === "bool" ? t(v ? "yesOpt" : "noOpt")
+  : o.kind === "text" ? (String(v).length > 60 ? String(v).slice(0, 60) + "…" : String(v))
+  : `${Number(v).toLocaleString(LOCALES[lang])}${o.unit ? " " + o.unit : ""}`;
+
+function renderConfig() {
+  if (!cfg) return;
+  const chip = (src) => ({admin: `<span class="chip warn">${t("srcAdmin")}</span>`, env: `<span class="chip neutral">${t("srcEnv")}</span>`,
+    default: `<span class="chip neutral">${t("srcDefault")}</span>`})[src] || "";
+  $("settings").innerHTML = Object.entries(cfg.groups).map(([g, label]) => {
+    const rows = cfg.options.filter((o) => o.group === g).map((o) => {
+      const input = o.kind === "bool"
+        ? `<select data-role="val"><option value="true" ${o.value ? "selected" : ""}>${t("yesOpt")}</option><option value="false" ${o.value ? "" : "selected"}>${t("noOpt")}</option></select>`
+        : o.kind === "text" ? ""
+        : `<input type="number" data-role="val" value="${esc(o.value)}" ${o.min !== null ? `min="${o.min}"` : ""} ${o.max !== null ? `max="${o.max}"` : ""} step="${o.kind === "int" ? 1 : "any"}">${o.unit ? `<span class="sub">${esc(o.unit)}</span>` : ""}`;
+      return `<div class="opt" data-key="${esc(o.key)}">
+        <div><div class="name">${esc(o.label[lang] || o.label.es)} ${chip(o.source)}</div>
+          <div class="sub">${esc(o.help[lang] || o.help.es || "")} ${esc(t("defaultIs", fmtVal(o, o.default)))}</div></div>
+        <div class="ctrl">${input}<button data-cfg="save">${t("saveOne")}</button>${o.source === "admin" ? `<button data-cfg="reset">${t("resetOne")}</button>` : ""}</div>
+        ${o.kind === "text" ? `<textarea data-role="val">${esc(o.value)}</textarea>` : ""}
+      </div>`;
+    }).join("");
+    return `<h3>${esc(label[lang] || label.es)}</h3>${rows}`;
+  }).join("");
+  $("agentPanel").innerHTML = cfg.agent_panel_url ? t("agentPanel", esc(cfg.agent_panel_url)) : esc(t("agentPanelNone"));
+  const byKey = Object.fromEntries(cfg.options.map((o) => [o.key, o]));
+  $("changes").innerHTML = cfg.changes.map((c) => {
+    const o = byKey[c.key] || {kind: "text", unit: "", label: {es: c.key.startsWith("env:") ? c.key.slice(4) : c.key}};
+    return `<tr><td>${fmtTime(c.ts)}</td><td>${esc(o.label[lang] || o.label.es)}</td><td>${esc(fmtVal(o, c.old))}</td>
+      <td>${c.reset ? `<span class="sub">${t("resetMark")}</span>` : esc(fmtVal(o, c.new))}</td></tr>`;
+  }).join("") || `<tr><td colspan="4"><span class="sub">${t("noChanges")}</span></td></tr>`;
+}
+
+$("settings").addEventListener("click", async (ev) => {
+  const el = ev.target.closest("[data-cfg]");
+  if (!el) return;
+  const row = el.closest("[data-key]");
+  const key = row.dataset.key;
+  if (el.dataset.cfg === "reset") {
+    if (await loadConfig("/admin/api/config", {key, reset: true})) toast(t("settingReset"));
+    return;
+  }
+  const raw = row.querySelector("[data-role=val]").value;
+  const opt = cfg.options.find((o) => o.key === key);
+  const value = opt.kind === "bool" ? raw === "true" : raw;
+  if (await loadConfig("/admin/api/config", {key, value})) toast(t("settingSaved"));
+});
+
+// ─── Pestañas ─────────────────────────────────────────────────────────
+function showTab(name) {
+  const tabs = [...document.querySelectorAll("#tabs [data-go]")].map((b) => b.dataset.go);
+  if (!tabs.includes(name)) name = "status";
+  document.querySelectorAll("#tabs [data-go]").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.go === name)));
+  document.querySelectorAll("main [data-tab]").forEach((el) => (el.hidden = !el.dataset.tab.split(" ").includes(name)));
+  if (location.hash !== "#" + name) history.replaceState(null, "", "#" + name);
+}
+$("tabs").addEventListener("click", (ev) => { const b = ev.target.closest("[data-go]"); if (b) showTab(b.dataset.go); });
+window.addEventListener("hashchange", () => showTab(location.hash.slice(1)));
+
+// ─── Seguridad ────────────────────────────────────────────────────────
+function renderSecurity() {
+  const sec = (state && state.security) || {blocked: [], recent: []};
+  $("securityNote").textContent = t("securityNote", env ? env.client_ip : null);
+  $("blocked").innerHTML = sec.blocked.map((b) => `<tr data-ip="${esc(b.ip)}"><td><code>${esc(b.ip)}</code></td><td>${fmtTime(b.until)}</td>
+    <td><button data-unblock>${t("unblock")}</button></td></tr>`).join("") || `<tr><td colspan="3"><span class="sub">${t("noBlocked")}</span></td></tr>`;
+  renderEvents(eventsFiltered || sec.events || []);
+}
+
+let eventsFiltered = null;  // historial filtrado por tipo (null = el del estado)
+function renderEvents(events) {
+  const chipFor = {new_network: "warn", paired: "ok", device_deleted: "neutral", ip_blocked: "bad", auth_failed: "neutral"};
+  const names = Object.fromEntries(((state && state.devices) || []).map((d) => [d.id, d.name]));
+  $("failures").innerHTML = events.map((e) => `<tr><td>${fmtTime(e.ts)}</td>
+      <td><span class="chip ${chipFor[e.kind] || "neutral"}">${esc(t("kind_" + e.kind))}</span></td>
+      <td>${e.ip ? `<code>${esc(e.ip)}</code>` : "—"}</td>
+      <td>${esc([e.device_id ? (names[e.device_id] || e.device_id) : "", e.detail || ""].filter(Boolean).join(" · "))}</td></tr>`).join("")
+    || `<tr><td colspan="4"><span class="sub">${t("noFailures")}</span></td></tr>`;
+}
+$("eventKind").addEventListener("change", async (ev) => {
+  const kind = ev.target.value;
+  if (!kind) { eventsFiltered = null; renderSecurity(); return; }
+  try {
+    eventsFiltered = (await api(`/admin/api/security?kind=${encodeURIComponent(kind)}&limit=500`)).events;
+    renderEvents(eventsFiltered);
+  } catch (e) { toast(`${t("error")}: ${e.message}`); }
+});
+$("blocked").addEventListener("click", async (ev) => {
+  const el = ev.target.closest("[data-unblock]");
+  if (!el) return;
+  await load("/admin/api/unblock", {ip: el.closest("tr").dataset.ip});
+  toast(t("unblocked"));
+});
+
+// ─── Entorno ──────────────────────────────────────────────────────────
+let env = null;
+let restartArmed = false;
+
+async function loadEnv(body) {
+  try {
+    env = await api("/admin/api/env", body);
+    renderEnv();
+    renderSecurity();
+    return true;
+  } catch (e) {
+    toast(`${t("error")}: ${e.message}`);
+    return false;
+  }
+}
+
+function envRow(v) {
+  const chip = (src) => ({admin: `<span class="chip warn">${t("srcAdmin")}</span>`, env: `<span class="chip neutral">${t("srcEnv")}</span>`,
+    default: `<span class="chip neutral">${t("srcDefault")}</span>`})[src] || "";
+  const secret = v.kind === "secret" || v.kind === "password";
+  let input;
+  if (v.kind === "password") input = `<input type="password" autocomplete="new-password" data-role="val" placeholder="${esc(t("newPasswordPh"))}">`;
+  else if (secret) input = `<input type="password" autocomplete="off" data-role="val" placeholder="${esc(t("newSecretPh"))}">`;
+  else if (v.kind === "choice") input = `<select data-role="val">${v.choices.map((c) => `<option ${c === (v.value || v.default) ? "selected" : ""}>${esc(c)}</option>`).join("")}</select>`;
+  else if (v.kind === "json") input = "";
+  else input = `<input type="text" data-role="val" value="${esc(v.value)}" placeholder="${esc(v.default)}" spellcheck="false">`;
+  const status = secret ? (v.configured ? `<span class="chip ok">${t("secretSet")}</span>` : `<span class="chip neutral">${t("secretMissing")}</span>`) : "";
+  const fromEnv = !secret && v.source === "admin" ? ` · ${esc(t("envValue", v.env_value || t("envEmpty")))}` : "";
+  const def = !secret && v.default ? ` ${esc(t("defaultIs", v.default))}` : "";
+  const link = v.url ? ` · <a href="${esc(v.url)}" target="_blank" rel="noopener">${t("createKey")}</a>` : "";
+  return `<div class="opt" data-name="${esc(v.name)}">
+    <div><div class="name">${esc(v.label[lang] || v.label.es)} ${chip(v.source)} ${status} ${v.pending ? `<span class="chip warn">${t("pendingChip")}</span>` : ""}</div>
+      <div class="sub">${md(v.help[lang] || v.help.es || "")}${def}${fromEnv}${link}</div><code>${esc(v.name)}</code></div>
+    <div class="ctrl">${input}<button data-env="save">${t("saveOne")}</button>
+      ${secret && v.kind !== "password" && v.configured ? `<button data-env="clear">${t("clearOne")}</button>` : ""}
+      ${v.source === "admin" ? `<button data-env="reset">${t("backToEnv")}</button>` : ""}</div>
+    ${v.kind === "json" ? `<textarea data-role="val" spellcheck="false" placeholder="[]">${esc(v.value)}</textarea>` : ""}
+  </div>`;
+}
+
+function renderEnv() {
+  if (!env) return;
+  $("env").innerHTML = Object.entries(env.groups).filter(([g]) => g !== "providers").map(([g, label]) => {
+    const rows = env.vars.filter((v) => v.group === g).map(envRow).join("");
+    return rows ? `<h3>${esc(label[lang] || label.es)}</h3>${rows}` : "";
+  }).join("");
+  // Claves de consumo, agrupadas por proveedor (pestaña Proveedores).
+  const inHermes = new Set(((state && state.providers) || []).map((p) => p.id));
+  const names = {deepseek: "DeepSeek", openrouter: "OpenRouter", "openai-api": "OpenAI", anthropic: "Anthropic", "kimi-coding": "Kimi (Moonshot)",
+    "kimi-coding-cn": "Kimi China", novita: "Novita", xai: "xAI",
+    ...Object.fromEntries(((state && state.providers) || []).map((p) => [p.id, p.name]))};
+  const byProvider = {};
+  env.vars.filter((v) => v.group === "providers").forEach((v) => (byProvider[v.provider] = byProvider[v.provider] || []).push(v));
+  const entries = Object.entries(byProvider).sort(([a], [b]) => (inHermes.has(b) - inHermes.has(a)));
+  $("creditKeys").innerHTML = entries.map(([p, vars]) => `<h3>${esc(names[p] || p)}
+      ${inHermes.has(p) ? `<span class="chip ok">${t("inHermes")}</span>` : `<span class="chip neutral">${t("notInHermes")}</span>`}</h3>
+      ${vars.map(envRow).join("")}`).join("");
+  $("envBanner").hidden = !env.pending.length;
+  $("envPending").textContent = t("envPending", env.pending.join(", "));
+  $("restart").textContent = t(restartArmed ? "restartConfirm" : "restart");
+}
+
+async function onEnvClick(ev) {
+  const el = ev.target.closest("[data-env]");
+  if (!el) return;
+  const row = el.closest("[data-name]");
+  const name = row.dataset.name;
+  const live = (env.vars.find((v) => v.name === name) || {}).live;
+  if (el.dataset.env === "reset") {
+    if (await loadEnv({name, reset: true})) toast(t(live ? "liveSaved" : "envReset"));
+  } else {
+    const value = el.dataset.env === "clear" ? "" : row.querySelector("[data-role=val]").value;
+    if (await loadEnv({name, value})) toast(t(live ? "liveSaved" : "envSaved"));
+  }
+  loadConfig();
+  if (live) load();
+}
+$("env").addEventListener("click", onEnvClick);
+$("creditKeys").addEventListener("click", onEnvClick);
+
+$("restart").addEventListener("click", async () => {
+  if (!restartArmed) {
+    restartArmed = true;
+    renderEnv();
+    setTimeout(() => { restartArmed = false; renderEnv(); }, 5000);
+    return;
+  }
+  restartArmed = false;
+  $("restart").disabled = true;
+  $("restart").textContent = t("restarting");
+  try { await api("/admin/api/restart", {}); } catch (e) { toast(`${t("error")}: ${e.message}`); $("restart").disabled = false; return; }
+  await new Promise((r) => setTimeout(r, 2500));
+  for (let i = 0; i < 30; i++) {
+    try {
+      const resp = await fetch("/health", {cache: "no-store"});
+      if (resp.ok) { await Promise.all([load(), loadConfig(), loadEnv()]); $("restart").disabled = false; toast(t("restarted")); return; }
+    } catch (e) { /* aún arrancando */ }
+    await new Promise((r) => setTimeout(r, 1000));
+  }
+  $("restart").disabled = false;
+  toast(t("restartSlow"), 8000);
+});
+
+// ─── Agentes ──────────────────────────────────────────────────────────
+let agentsState = null;
+let agentEditing = null;    // id en edición
+let agentConfirming = null; // id con «¿Eliminar?» a la vista
+let agentIconTarget = null; // id al que se sube el icono
+
+const AGENT_COLORS = ["#2c5fa8", "#1e7d4f", "#8a5300", "#6b3fa0", "#b3261e", "#00838f", "#5d4037", "#c2185b"];
+function agentFallbackIcon(e) {
+  let h = 0;
+  for (const c of e.id) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  const letter = (e.name || e.id).trim().charAt(0).toUpperCase() || "?";
+  return `<div class="agent-icon" style="background:${AGENT_COLORS[h % AGENT_COLORS.length]}">${esc(letter)}</div>`;
+}
+
+async function loadAgents(path = "/admin/api/agents", body) {
+  try {
+    agentsState = await api(path, body);
+    renderAgents();
+    return agentsState;
+  } catch (e) {
+    toast(`${t("error")}: ${e.message}`);
+    return null;
+  }
+}
+
+function agentsPayload(entries) {
+  return {entries: entries.map(({id, name, description, enabled, follow}) => ({id, name, description, enabled, follow})),
+          autosync: $("agentsAutosync").checked};
+}
+
+async function saveAgents(entries, msg = "agentsSaved") {
+  const r = await loadAgents("/admin/api/agents", agentsPayload(entries));
+  if (r) toast(t(msg));
+  return r;
+}
+
+function renderAgents() {
+  if (!agentsState) return;
+  const a = agentsState;
+  $("agentsAutosync").checked = a.autosync;
+  const ex = a.export;
+  $("agentsExport").innerHTML = ex.ok
+    ? `<span class="chip ok">${esc(t("agentsExportOk", ex.count, fmtTime(ex.exported_at)))}</span>`
+    : `<span class="chip warn">${esc(t("agentsExportBad", ex.error || "—"))}</span>`;
+  $("agentsNew").innerHTML = a.new.length ? `<div class="banner"><div class="sub">${esc(t("agentsNewTitle"))} ${a.new.map((n) =>
+      `<button data-agent-add="${esc(n.id)}" title="${esc(n.description)}">${esc(t("agentsAddThis"))} ${esc(n.name)} <code>${esc(n.id)}</code></button>`).join(" ")}</div></div>` : "";
+  const last = a.entries.length - 1;
+  $("agents").innerHTML = a.entries.map((e, i) => {
+    const icon = e.icon_version
+      ? `<img class="agent-icon" alt="" src="/admin/api/agents/icon?id=${encodeURIComponent(e.id)}&v=${e.icon_version}">`
+      : agentFallbackIcon(e);
+    const chips = [
+      `<span class="chip neutral">${t(e.source === "hermes" ? "agentSrcHermes" : "agentSrcManual")}</span>`,
+      e.in_hermes === false ? `<span class="chip bad">${t("agentMissing")}</span>` : "",
+      e.icon ? `<span class="chip free">${t(e.icon === "custom" ? "agentIconCustom" : "agentIconHermes")}</span>` : "",
+    ].join(" ");
+    const editing = agentEditing === e.id;
+    return `<tr data-id="${esc(e.id)}" class="${e.enabled ? "" : "dim"}">
+      <td><div class="agent-cell">${icon}${editing
+        ? `<div class="agent-edit"><input data-role="name" maxlength="60" value="${esc(e.name)}"><input data-role="desc" maxlength="300" value="${esc(e.description)}">
+           ${e.source === "hermes" ? `<label class="inline sub"><input type="checkbox" data-role="follow" ${e.follow ? "checked" : ""}> ${t("agentFollow")}</label>` : ""}</div>`
+        : `<div><div class="name">${esc(e.name)}</div><div class="sub"><code>${esc(e.id)}</code> ${chips}</div></div>`}</div></td>
+      <td class="hide-sm sub">${editing ? "" : esc(e.description)}</td>
+      <td><label class="inline"><input type="checkbox" data-agent="toggle" ${e.enabled ? "checked" : ""}> ${t(e.enabled ? "agentShown" : "agentHidden")}</label></td>
+      <td><div class="actions">${editing
+        ? `<button data-agent="save">${t("save2")}</button><button data-agent="cancel">${t("cancel")}</button>`
+        : `<button data-agent="up" ${i === 0 ? "disabled" : ""} title="${t("up")}">↑</button>
+           <button data-agent="down" ${i === last ? "disabled" : ""} title="${t("down")}">↓</button>
+           <button data-agent="edit">${t("rename")}</button>
+           <button data-agent="icon">${t("agentIcon")}</button>
+           ${e.icon === "custom" ? `<button data-agent="icon-del">${t("agentIconRemove")}</button>` : ""}
+           ${e.id === "default" ? "" : `<button class="danger" data-agent="${agentConfirming === e.id ? "confirm" : "delete"}">${t(agentConfirming === e.id ? "confirmRemove" : "remove")}</button>`}`}
+      </div></td>
+    </tr>`;
+  }).join("");
+}
+
+$("agents").addEventListener("click", async (ev) => {
+  const btn = ev.target.closest("[data-agent]");
+  if (!btn || btn.dataset.agent === "toggle") return;
+  const id = btn.closest("tr").dataset.id;
+  const entries = agentsState.entries.map((e) => ({...e}));
+  const i = entries.findIndex((e) => e.id === id);
+  const action = btn.dataset.agent;
+  if (action === "up" || action === "down") {
+    const j = action === "up" ? i - 1 : i + 1;
+    [entries[i], entries[j]] = [entries[j], entries[i]];
+    await saveAgents(entries);
+  } else if (action === "edit") { agentEditing = id; agentConfirming = null; renderAgents(); }
+  else if (action === "cancel") { agentEditing = null; renderAgents(); }
+  else if (action === "save") {
+    const row = btn.closest("tr");
+    entries[i].name = row.querySelector("[data-role=name]").value.trim();
+    entries[i].description = row.querySelector("[data-role=desc]").value.trim();
+    const follow = row.querySelector("[data-role=follow]");
+    entries[i].follow = follow ? follow.checked : false;
+    if (await saveAgents(entries)) agentEditing = null;
+    renderAgents();
+  } else if (action === "delete") { agentConfirming = id; renderAgents(); }
+  else if (action === "confirm") {
+    agentConfirming = null;
+    entries.splice(i, 1);
+    await saveAgents(entries);
+  } else if (action === "icon") { agentIconTarget = id; $("agentIconFile").value = ""; $("agentIconFile").click(); }
+  else if (action === "icon-del") {
+    if (await loadAgents("/admin/api/agents/icon/delete", {id})) toast(t("agentsSaved"));
+  }
+});
+
+$("agents").addEventListener("change", async (ev) => {
+  const box = ev.target.closest("[data-agent=toggle]");
+  if (!box) return;
+  const id = box.closest("tr").dataset.id;
+  const entries = agentsState.entries.map((e) => ({...e, enabled: e.id === id ? box.checked : e.enabled}));
+  await saveAgents(entries);
+});
+
+$("agentIconFile").addEventListener("change", async () => {
+  const file = $("agentIconFile").files[0];
+  if (!file || !agentIconTarget) return;
+  try {
+    const resp = await fetch(`/admin/api/agents/icon?id=${encodeURIComponent(agentIconTarget)}`, {
+      method: "POST", headers: {"Content-Type": file.type || "application/octet-stream", "X-Admin": "1"},
+      body: file, credentials: "same-origin", cache: "no-store",
+    });
+    const data = await resp.json().catch(() => ({}));
+    if (!resp.ok) throw new Error(data.message || `HTTP ${resp.status}`);
+    agentsState = data;
+    renderAgents();
+    toast(t("agentIconSaved"));
+  } catch (e) {
+    toast(`${t("error")}: ${e.message}`);
+  }
+});
+
+$("agentsAutosync").addEventListener("change", () => saveAgents(agentsState.entries));
+$("agentsSync").addEventListener("click", async () => {
+  const r = await loadAgents("/admin/api/agents/sync", {});
+  if (r && r.sync) toast(r.sync.ok ? t("agentsSynced", r.sync.added, r.sync.removed) : `${t("error")}: ${r.sync.error}`);
+});
+$("agentsAddShow").addEventListener("click", () => { $("agentsAddForm").hidden = false; $("agentNewId").focus(); });
+$("agentNewCancel").addEventListener("click", () => { $("agentsAddForm").hidden = true; });
+$("agentNewSave").addEventListener("click", async () => {
+  const entry = {id: $("agentNewId").value.trim().toLowerCase(), name: $("agentNewName").value.trim(),
+                 description: $("agentNewDesc").value.trim(), enabled: true};
+  if (await saveAgents([...agentsState.entries, entry])) {
+    $("agentsAddForm").hidden = true;
+    ["agentNewId", "agentNewName", "agentNewDesc"].forEach((k) => ($(k).value = ""));
+  }
+});
+$("agentsNew").addEventListener("click", async (ev) => {
+  const b = ev.target.closest("[data-agent-add]");
+  if (!b) return;
+  const n = agentsState.new.find((x) => x.id === b.dataset.agentAdd);
+  await saveAgents([...agentsState.entries, {id: n.id, name: n.name, description: n.description, enabled: true, follow: true}]);
+});
+
+$("usageDays").addEventListener("change", loadUsage);
+$("usageReload").addEventListener("click", loadUsage);
+
+applyStatic();
+showTab(location.hash.slice(1));
+load();
+loadConfig();
+loadAgents();
+loadEnv();
+loadUsage();
+</script>
+</body>
+</html>

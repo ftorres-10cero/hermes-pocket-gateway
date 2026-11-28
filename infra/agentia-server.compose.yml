@@ -1,0 +1,101 @@
+# Gateway + servidor MCP del dispositivo, en la red de Hermes.
+# Sin puertos publicados: el gateway se expondrá al móvil detrás de Nginx Proxy Manager (TLS), publicando
+# SOLO /api/v1/ (nunca /internal/). `device-mcp` habla con el gateway por la red interna.
+# Secretos en `.env` junto a este fichero (no versionado; plantilla en `.env.example`).
+services:
+  gateway:
+    build: ../backend
+    image: agente-ia/gateway:dev
+    container_name: gateway
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      GATEWAY_HERMES_URL: http://hermes:8642
+      # Ficheros entre móvil y agente (doc 39 §11): subidas en /files (el sandbox las ve en /movil) y
+      # ficheros que comparte el agente, leídos del /workspace del sandbox (solo lectura).
+      GATEWAY_FILES_DIR: /files
+      GATEWAY_WORKSPACE_DIR: /workspace
+      # Agentes (/admin › Agentes): profiles de Hermes que publica el host (agents-export/, sin secretos) e
+      # iconos subidos en /admin (en su volumen de datos).
+      GATEWAY_HERMES_EXPORT_DIR: /hermes-export
+      GATEWAY_AGENT_ICONS_DIR: /data/agent-icons
+    volumes:
+      - gateway_data:/data
+      - gateway_files:/files
+      - sandbox_workspace:/workspace:ro
+      - type: bind
+        source: ${AGENTS_EXPORT_DIR:-./agents-export}
+        target: /hermes-export
+        read_only: true
+        bind:
+          create_host_path: false
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 256m
+    networks: [hermes_net]
+
+  device-mcp:
+    build: ../mcp-tools
+    image: agente-ia/device-mcp:dev
+    container_name: device-mcp
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      GATEWAY_URL: http://gateway:8080
+    depends_on: [gateway]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 128m
+    networks: [hermes_net]
+
+
+  # Terminal aislado del agente (paso 5): Hermes entra por SSH (`terminal.backend: ssh`). Sin secretos ni
+  # acceso a hermes_net; sale a Internet y el cortafuegos (sandbox/firewall.sh) le cierra la LAN.
+  agentia-sandbox:
+    build: ./sandbox
+    image: agente-ia/sandbox:dev
+    container_name: agentia-sandbox
+    hostname: agentia-sandbox
+    restart: unless-stopped
+    environment:
+      SANDBOX_AUTHORIZED_KEY: ${SANDBOX_AUTHORIZED_KEY:-}
+      # Claves SSH opcionales del agente (AGENT_SSH_BUNDLE en .env); vacía = sin claves.
+      AGENT_SSH_BUNDLE: ${AGENT_SSH_BUNDLE:-}
+    volumes:
+      - sandbox_workspace:/workspace
+      - sandbox_sshd:/sshd
+      # Ficheros que sube el móvil (los escribe el Gateway; aquí, solo lectura).
+      - gateway_files:/movil:ro
+    read_only: true
+    tmpfs: ["/tmp:size=512m,mode=1777"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: ${SANDBOX_MEMORY:-2g}
+    cpus: ${SANDBOX_CPUS:-1.5}
+    pids_limit: 512
+    networks:
+      agentia_sandbox:
+        # IP fija: el cortafuegos filtra solo este contenedor (no a Hermes, que también está en la red).
+        ipv4_address: ${SANDBOX_IP:-10.201.0.10}
+
+
+
+
+volumes:
+  gateway_data:
+  # Lo crea el Gateway (uid 10001): arrancar `gateway` antes que `agentia-sandbox` la primera vez.
+  gateway_files:
+  sandbox_workspace:
+  sandbox_sshd:
+
+networks:
+  hermes_net:
+    external: true
+  # Red solo del sandbox y de Hermes (Hermes se une a ella desde su propio stack).
+  agentia_sandbox:
+    name: agentia_sandbox
+    ipam:
+      config:
+        - subnet: ${SANDBOX_SUBNET:-10.201.0.0/24}

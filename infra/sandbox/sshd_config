@@ -1,0 +1,24 @@
+# sshd sin root: solo el usuario `agent`, solo con clave, sin reenvíos.
+Port 2222
+HostKey /sshd/ssh_host_ed25519_key
+PidFile /tmp/sshd.pid
+AuthorizedKeysFile /sshd/authorized_keys
+PasswordAuthentication no
+KbdInteractiveAuthentication no
+PubkeyAuthentication yes
+UsePAM no
+PermitRootLogin no
+AllowUsers agent
+AllowTcpForwarding no
+AllowAgentForwarding no
+AllowStreamLocalForwarding no
+PermitTunnel no
+X11Forwarding no
+GatewayPorts no
+PermitUserEnvironment no
+# Hermes reenvía por SendEnv solo las variables no secretas que se le permitan.
+AcceptEnv *
+StrictModes no
+PrintMotd no
+LogLevel INFO
+Subsystem sftp internal-sftp
