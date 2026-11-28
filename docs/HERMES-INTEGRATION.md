@@ -4,7 +4,7 @@
 
 How to connect **Hermes Agent** (on your server), **hermes-pocket-gateway** (this repository) and the **[hermes-pocket-android](https://github.com/ftorres-10cero/hermes-pocket-android)** app.
 
-> The story and motivation behind the project (Spanish): [article on ftorres.es](https://www.ftorres.es/ia/hermes-agent-app-android-servidor-local/). Built by [10.Cero](https://10cero.es/en/).
+> The story and motivation behind the project (Spanish): [article on ftorres.es](https://www.ftorres.es/ia/hermes-agent-app-android-servidor-local/). Built by [10.Cero](https://10cero.es/en/custom-web-applications/).
 
 ```
 ┌──────────── server (Docker) ───────────────────────────────┐

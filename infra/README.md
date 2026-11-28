@@ -21,4 +21,4 @@ Sale a Internet; `sudo sandbox/firewall.sh` le cierra la LAN y el propio servido
 Volver atrás: `docker exec hermes hermes config set terminal.backend local` y reiniciar Hermes.
 
 ---
-Desarrollado por [10.Cero](https://10cero.es/es/).
+Desarrollado por [10.Cero](https://10cero.es/es/aplicaciones-web-a-medida/).

@@ -3,7 +3,7 @@
 [Español](README.md) · **English**
 
 **Hermes Pocket** puts your agent in your pocket. **Gateway and MCP server to talk to your local [Hermes Agent](https://github.com/NousResearch/hermes-agent) from your phone.**
-Free software (Apache-2.0) built by [10.Cero](https://10cero.es/en/).
+Free software (Apache-2.0) built by [10.Cero](https://10cero.es/en/custom-web-applications/).
 
 This is the server half of a two-part project:
 
@@ -68,7 +68,7 @@ Independent project: not affiliated with or endorsed by Nous Research.
 
 ## Licence
 
-[Apache License 2.0](LICENSE). © 2026 [10.Cero](https://10cero.es/en/).
+[Apache License 2.0](LICENSE). © 2026 [10.Cero](https://10cero.es/en/custom-web-applications/).
 
 ## Need something custom?
 

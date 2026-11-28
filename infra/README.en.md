@@ -21,4 +21,4 @@ Unprivileged user, read-only filesystem except `/workspace`, no capabilities, CP
 To undo: `docker exec hermes hermes config set terminal.backend local` and restart Hermes.
 
 ---
-Built by [10.Cero](https://10cero.es/en/).
+Built by [10.Cero](https://10cero.es/en/custom-web-applications/).

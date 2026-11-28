@@ -22,4 +22,4 @@ The numbered documents in this folder are Hermes Pocket's design specification. 
 | 27 | MVP goals and scope |
 | **39** | **Client protocol v1: the contract between app and gateway** |
 
-Any browser translator renders them well. Built by [10.Cero](https://10cero.es/en/).
+Any browser translator renders them well. Built by [10.Cero](https://10cero.es/en/custom-web-applications/).
