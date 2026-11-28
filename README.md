@@ -53,6 +53,18 @@ python -m venv .venv && .venv/bin/pip install -e '.[dev]'
 
 Detalles del gateway y todas sus variables: [backend/README.md](backend/README.md). Servidor MCP: [mcp-tools/README.md](mcp-tools/README.md). Especificación: [docs/](docs/).
 
+## Créditos: Hermes Agent
+
+Este proyecto se apoya en **[Hermes Agent](https://github.com/NousResearch/hermes-agent)**, el agente de IA de código abierto (licencia MIT) de **[Nous Research](https://nousresearch.com)**: memoria persistente, habilidades (*skills*), varios perfiles, programación de tareas y cliente MCP. Nuestro código no incluye ni modifica Hermes; se conecta a su API.
+
+- Repositorio: [github.com/NousResearch/hermes-agent](https://github.com/NousResearch/hermes-agent)
+- Documentación: [hermes-agent.nousresearch.com/docs](https://hermes-agent.nousresearch.com/docs)
+- Estándar abierto de habilidades: [agentskills.io](https://agentskills.io)
+- Model Context Protocol: [modelcontextprotocol.io](https://modelcontextprotocol.io)
+- Qué es Hermes Agent y cómo instalarlo (en español): [artículo en ftorres.es](https://www.ftorres.es/ia/hermes-agent-que-es-como-instalarlo-y-utilizarlo/)
+
+Proyecto independiente: no está afiliado a Nous Research ni respaldado por ella.
+
 ## Licencia
 
 [Apache License 2.0](LICENSE). © 2026 [10.Cero](https://10cero.es/es/).
@@ -72,5 +84,7 @@ Server half of a two-part project; the Android client lives in [agentia-android]
 - Setup guide (Spanish, commands are universal): [docs/INTEGRACION-HERMES.md](docs/INTEGRACION-HERMES.md)
 - Security notes: [SECURITY.md](SECURITY.md) — designed for LAN or VPN use.
 - Project story (Spanish): [ftorres.es article](https://www.ftorres.es/ia/hermes-agent-app-android-servidor-local/)
+
+Built on **[Hermes Agent](https://github.com/NousResearch/hermes-agent)** by [Nous Research](https://nousresearch.com) (MIT; [docs](https://hermes-agent.nousresearch.com/docs)). This code does not bundle or modify Hermes; it talks to its API. Independent project, not affiliated with or endorsed by Nous Research.
 
 Need custom work? 10.Cero builds [custom web applications](https://10cero.es/en/custom-web-applications/), [mobile apps](https://10cero.es/en/prestashop-mobile-app/) and [AI assistant integrations](https://10cero.es/en/prestashop-development/prestashop-store-ai-assistants-bots/). [Get in touch](https://10cero.es/en/contact/).
