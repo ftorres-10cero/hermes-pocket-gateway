@@ -1,5 +1,7 @@
 # Seguridad / Security
 
+[Español](#modelo-de-amenaza) · [English](#english)
+
 ## Modelo de amenaza
 
 El gateway da a un agente de IA acceso a tu móvil y, si lo configuras, a tu servidor. Trátalo como un panel de administración:
@@ -24,4 +26,26 @@ No abras un issue público. Usa **GitHub › Security › Report a vulnerability
 
 ---
 
-**English summary:** run it on your LAN or behind a VPN; if you must publish it, expose only `/health` and `/api/v1/` through a TLS reverse proxy; keep `/internal/*` private; restrict `/admin` networks and trusted proxies; run the agent's terminal in the provided sandbox. Report vulnerabilities privately via GitHub Security Advisories or the [10.Cero contact form](https://10cero.es/en/contact/).
+## English
+
+### Threat model
+
+The gateway gives an AI agent access to your phone and, if you configure it, to your server. Treat it like an admin panel:
+
+1. **Don't publish it directly on the Internet.** Use it on your LAN and, to reach it from outside, over a **VPN** (WireGuard, Tailscale…). If you publish it anyway, do so only behind a TLS reverse proxy exposing **only `/health` and `/api/v1/`**.
+2. `/internal/*` (used by `device-mcp`) must never go through the proxy. The gateway rejects it if it arrives with proxy headers and requires `GATEWAY_INTERNAL_KEY`.
+3. `/admin` only answers from `GATEWAY_ADMIN_NETWORKS` (private networks by default). Password stored as a **salted scrypt hash** (`python -m agentia_gateway.admin_hash`).
+4. `GATEWAY_TRUSTED_PROXIES`: set **only your proxy's IP**, not whole networks, so nobody can spoof `X-Forwarded-For`.
+5. Each phone has its own credential (QR pairing with the device's ECDSA key); revoking it cuts its connections immediately.
+6. Temporary per-IP block after invalid credentials, request rate limit, maximum message size and security headers (Settings › Security in `/admin`).
+7. The agent's terminal must run in the **sandbox** (`infra/sandbox`) with its firewall (`sudo infra/sandbox/firewall.sh`), never in the Hermes container, where its keys live.
+8. Containers run `read_only`, with `cap_drop: [ALL]`, `no-new-privileges` and memory limits. Secrets only in `.env` (never committed).
+9. The app decides which tools the agent may use and asks for confirmation; even so, **review what you allow** and disable what you don't use (screen control, camera, microphone).
+
+### Agent-specific risks
+
+An AI agent can be manipulated by the content it reads (*prompt injection*): web pages, emails, documents. Confirmations on the phone are the last line of defence: don't approve actions you didn't ask for.
+
+### Reporting a vulnerability
+
+Don't open a public issue. Use **GitHub › Security › Report a vulnerability** (private advisory) in this repository, or write through the [10.Cero contact form](https://10cero.es/en/contact/). We'll answer as soon as possible.

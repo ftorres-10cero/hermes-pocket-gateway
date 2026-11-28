@@ -1,5 +1,7 @@
 # infra
 
+**Español** · [English](README.en.md)
+
 Despliegue con Docker Compose: `gateway`, `device-mcp` y `agentia-sandbox`.
 
 Guía completa: [../docs/INTEGRACION-HERMES.md](../docs/INTEGRACION-HERMES.md). Seguridad: [../SECURITY.md](../SECURITY.md).

@@ -1,8 +1,10 @@
 # mcp-tools
 
+**Español** · [English](README.en.md)
+
 Servidor MCP HTTP propio con las herramientas del dispositivo. Hermes lo consume como cliente MCP; cada llamada se reenvía al gateway, que la lleva al móvil (`tool.call` / `tool.result`).
 
-Docs: `04`, `08`, `26`, `31`, `32`, `37`, `39` en `../docs/`.
+Docs: `08`, `26`, `31`, `39` en `../docs/`.
 
 ## Estado
 

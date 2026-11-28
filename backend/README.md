@@ -1,8 +1,10 @@
 # backend
 
+**Español** · [English](README.en.md)
+
 Gateway propio: único punto expuesto a Internet (TLS). Autenticación de dispositivos, sesiones, WebSocket con el móvil y cliente REST/SSE hacia Hermes.
 
-Docs: `02`, `06`, `11`, `21`, `24`, `25`, `29`, `30`, `37`, `39` en `../docs/`.
+Docs: `02`, `06`, `11`, `21`, `24`, `25`, `29`, `30`, `39` en `../docs/`.
 
 ## Estado
 
@@ -10,14 +12,14 @@ Docs: `02`, `06`, `11`, `21`, `24`, `25`, `29`, `30`, `37`, `39` en `../docs/`.
 - **Puente de herramientas:** `POST /internal/v1/tool-call` (solo para `device-mcp`, cabecera `X-Internal-Key`) envía `tool.call` con id estable al móvil, espera el `tool.result`, lo reenvía tras reconexiones y rechaza lo que el móvil no declara. Sin contexto de sesión desde Hermes, elige el móvil por estado (turno en curso o conectado más reciente): **un solo usuario/móvil activo**.
 - **Lista de modelos y saldo** (doc 39 §2): `catalog.py` construye la lista desde `GET /api/model/options` de Hermes (proveedores con credencial y gratuitos) y `credit.py` consulta el saldo de DeepSeek (`/user/balance`) y OpenRouter (`/api/v1/credits`) si el gateway tiene su clave.
 - **Modelos que fallan**: si Hermes devuelve como respuesta un error del proveedor («HTTP 403: …», «API call failed after …»), ese texto no llega al móvil; el modelo queda fuera 24 h (401/403), 6 h (400/404) o 15 min, y el turno se repite con el siguiente que funcione (preferidos, gratuito equivalente, otro gratuito; máximo 3). Se guarda en `gateway.db` (tabla `settings`).
-- **Tokens de dispositivo**: solo valen los de la tabla `devices` de `gateway.db` (hash SHA-256, nombre, fecha). Se gestionan en `/admin`: crear (el token se muestra una única vez), renombrar y eliminar (corta al momento las conexiones de ese dispositivo con `4401`). Varios a la vez.
+- **Dispositivos**: emparejamiento por QR de un solo uso (10 min) en `/admin`; el móvil registra su clave pública ECDSA y obtiene tokens de acceso cortos firmando un reto (`/api/v1/devices/pair`, `/api/v1/auth/challenge`, `/api/v1/auth/token`). Se pueden renombrar y eliminar (corta al momento sus conexiones con `4401`). Varios a la vez.
 - **Página de administración** (`/admin`, `admin.py` + `admin.html`, en español, francés e inglés): dispositivos, estado, saldo, modelos con su disponibilidad, «Probar» (turno real en una sesión de Hermes que se borra), preferidos, ocultos y predeterminado. HTTP Basic con `GATEWAY_ADMIN_PASSWORD_HASH`; las peticiones que cambian algo exigen la cabecera `X-Admin: 1`. Pestañas: Estado, Ajustes (se aplican al momento), **Entorno** (variables del `.env` editables; se guardan en `gateway.db`, mandan sobre el `.env` y se aplican con «Reiniciar el Gateway»; los secretos solo se escriben o vacían, nunca se muestran; `envconfig.py`), **Seguridad** (IP bloqueadas y credenciales no válidas) y Consumo.
 - **Filtro de red** (`netguard.py`, middleware ASGI): por Internet solo `/health` y `/api/v1/*`; `/admin` solo desde `GATEWAY_ADMIN_NETWORKS`; `/internal/*` solo sin proxy delante (red de Docker); el resto, 404. IP real desde `X-Forwarded-For` si quien conecta está en `GATEWAY_TRUSTED_PROXIES`. Bloqueo temporal por IP tras varias credenciales no válidas, límite de peticiones por minuto, tamaño máximo de cuerpo HTTP y de mensaje WebSocket (1009) y cabeceras de seguridad; umbrales en Ajustes › Seguridad. Las redes de administración no se bloquean nunca.
 - **Recuperación** si un cambio de Entorno deja el Gateway inservible: `docker exec gateway python -m agentia_gateway.envconfig reset VARIABLE` (o `--all`) y reiniciar el contenedor. Un cambio no válido al arrancar se ignora (arranca solo con el `.env`).
 - **Selección de modelo** (doc 39 §2): `GET /api/v1/models` con la lista permitida, `PUT /api/v1/sessions/{id}/model` y `model` en `POST /api/v1/sessions` y en `session.state=ready`. El modelo se guarda por sesión y se manda a Hermes en cada turno (`model` + `provider` en el chat de sesión); el modelo global de Hermes no cambia.
-- 47 tests con Hermes simulado; ciclo completo verificado con un móvil simulado y Hermes real (doc 40).
+- 173 tests con Hermes simulado; ciclo completo verificado con un móvil simulado y Hermes real.
 
-Se publica detrás de un proxy inverso con TLS que bloquea `/internal/`; recomendado solo en LAN o por VPN. Falta: token de dispositivo real, `POST /api/v1/devices/register` y `auth/refresh` (doc 29), voz.
+Se publica detrás de un proxy inverso con TLS que bloquea `/internal/`; recomendado solo en LAN o por VPN. Pendiente: voz procesada en el servidor.
 
 Pila: Python 3.11+, FastAPI, uvicorn, httpx. Módulos (doc 21, en un solo paquete `agentia_gateway`): `app` (REST y WebSocket), `auth`, `sessions`, `protocol`, `hermes_adapter`, `storage`.
 
@@ -25,7 +27,7 @@ Pila: Python 3.11+, FastAPI, uvicorn, httpx. Módulos (doc 21, en un solo paquet
 
 ```bash
 python -m venv .venv && .venv/bin/pip install -e '.[dev]'
-.venv/bin/python -m pytest                       # 47 tests, Hermes simulado
+.venv/bin/python -m pytest                       # tests, Hermes simulado
 .venv/bin/python -m agentia_gateway.auth         # token para la app + hash para el servidor
 GATEWAY_HERMES_URL=http://hermes:8642 GATEWAY_HERMES_KEY=... GATEWAY_DEVICE_TOKEN_HASHES=<hash> \
   .venv/bin/uvicorn agentia_gateway.app:create_app --factory --port 8080

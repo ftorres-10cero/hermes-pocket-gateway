@@ -1,5 +1,7 @@
 # Hermes Pocket · Gateway
 
+**Español** · [English](README.en.md)
+
 **Hermes Pocket** lleva tu agente al bolsillo. **Gateway y servidor MCP para hablar con tu [Hermes Agent](https://github.com/NousResearch/hermes-agent) local desde el móvil.**
 Software libre (Apache-2.0) desarrollado por [10.Cero](https://10cero.es/es/).
 
@@ -72,19 +74,3 @@ Proyecto independiente: no está afiliado a Nous Research ni respaldado por ella
 ## ¿Necesitas algo a medida?
 
 En **10.Cero** desarrollamos [aplicaciones web a medida](https://10cero.es/es/aplicaciones-web-a-medida/), [apps móviles](https://10cero.es/es/app-movil-prestashop/) e [integraciones con asistentes de IA](https://10cero.es/es/desarrollo-prestashop/tienda-prestashop-asistentes-ia-bots/). [Contacta con nosotros](https://10cero.es/es/contacto/).
-
----
-
-## English
-
-**Hermes Pocket** puts your agent in your pocket. **Gateway and MCP server to talk to your local [Hermes Agent](https://github.com/NousResearch/hermes-agent) from your phone.** Free software (Apache-2.0) by [10.Cero](https://10cero.es/en/).
-
-Server half of a two-part project; the Android client lives in [hermes-pocket-android](https://github.com/ftorres-10cero/hermes-pocket-android). It provides streaming chat over a versioned WebSocket protocol, phone tools for the agent through MCP (location, camera, apps, screen…), human approvals on the phone for sensitive server actions, multiple agents and per-conversation model choice, an `/admin` page with QR device pairing, and a locked-down sandbox for the agent's terminal.
-
-- Setup guide (Spanish, commands are universal): [docs/INTEGRACION-HERMES.md](docs/INTEGRACION-HERMES.md)
-- Security notes: [SECURITY.md](SECURITY.md) — designed for LAN or VPN use.
-- Project story (Spanish): [ftorres.es article](https://www.ftorres.es/ia/hermes-agent-app-android-servidor-local/)
-
-Built on **[Hermes Agent](https://github.com/NousResearch/hermes-agent)** by [Nous Research](https://nousresearch.com) (MIT; [docs](https://hermes-agent.nousresearch.com/docs)). This code does not bundle or modify Hermes; it talks to its API. Independent project, not affiliated with or endorsed by Nous Research.
-
-Need custom work? 10.Cero builds [custom web applications](https://10cero.es/en/custom-web-applications/), [mobile apps](https://10cero.es/en/prestashop-mobile-app/) and [AI assistant integrations](https://10cero.es/en/prestashop-development/prestashop-store-ai-assistants-bots/). [Get in touch](https://10cero.es/en/contact/).
